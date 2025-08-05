@@ -67,9 +67,9 @@
                 </div>
                 <div class="card-body">
                     <div class="list-group list-group-flush">
-                        {{-- <a href="{{ route('penilaian.create') }}" class="list-group-item list-group-item-action">
-                            <i class="fas fa-star me-2"></i>Input Penilaian Kinerja
-                        </a> --}}
+                        <a href="{{ route('kinerja.index') }}" class="list-group-item text-white list-group-item-action">
+                            <i class="fas fa-star me-2"></i>&ensp;Input Penilaian Kinerja
+                        </a>
                         <a href="{{ route('absensi.laporan-harian') }}" class="list-group-item text-white list-group-item-action">
                             <i class="fas fa-chart-line me-2"></i>&ensp;<span>Laporan Absensi Harian</span>
                         </a>

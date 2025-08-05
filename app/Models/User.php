@@ -48,6 +48,7 @@ class User extends Authenticatable
         'email_verified_at' => 'datetime',
         'password' => 'hashed',
         'status_aktif' => 'boolean',
+        'created_at' => 'datetime',
     ];
 
     public function absensi()

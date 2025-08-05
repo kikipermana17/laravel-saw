@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Absensi;
+use App\Models\Kinerja;
 use App\Models\User;
 use Illuminate\Http\Request;
 use App\Services\LuxandApiService;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 
@@ -82,12 +85,32 @@ class KaryawanController extends Controller
             ->with('success', 'Karyawan berhasil ditambahkan.');
     }
 
-    public function show($id)
+    public function show(User $karyawan)
     {
-        $karyawan = User::findOrFail($id);
-        $this->authorize('view', $karyawan);
+        // $karyawan = User::findOrFail($id);
+        // $this->authorize('view', $karyawan);
         
-        return view('karyawan.show', compact('karyawan'));
+        // return view('karyawan.show', compact('karyawan'));
+
+        // Only admin can view employee details
+        if (!Auth::user()->role == 'admin') {
+            abort(403, 'Unauthorized action.');
+        }
+
+        // Calculate attendance stats
+        $kehadiran = Absensi::where('user_id', $karyawan->id)
+            ->selectRaw('status, count(*) as count')
+            ->groupBy('status')
+            ->pluck('count', 'status')
+            ->toArray();
+
+        // Get latest performance scores
+        $kinerja = Kinerja::where('user_id', $karyawan->id)
+            ->orderBy('tanggal_evaluasi', 'desc')
+            ->limit(3)
+            ->get();
+
+        return view('karyawan.show', compact('karyawan', 'kehadiran', 'kinerja'));
     }
 
     public function edit($id)

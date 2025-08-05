@@ -86,13 +86,13 @@
                         </div>
                         <div class="mt-2 text-center">
                             @if($kinerja->nilai_kinerja >= 85)
-                                <span class="badge bg-success">Sangat Baik</span>
+                                <span class="badge bg-success text-white">Sangat Baik</span>
                             @elseif($kinerja->nilai_kinerja >= 70)
-                                <span class="badge bg-primary">Baik</span>
+                                <span class="badge bg-primary text-white">Baik</span>
                             @elseif($kinerja->nilai_kinerja >= 60)
-                                <span class="badge bg-warning">Cukup</span>
+                                <span class="badge bg-warning text-white">Cukup</span>
                             @else
-                                <span class="badge bg-danger">Perlu Perbaikan</span>
+                                <span class="badge bg-danger text-white">Perlu Perbaikan</span>
                             @endif
                         </div>
                     </div>
@@ -114,13 +114,13 @@
                         </div>
                         <div class="mt-2 text-center">
                             @if($kinerja->nilai_kerjasama >= 85)
-                                <span class="badge bg-success">Sangat Baik</span>
+                                <span class="badge bg-success text-white">Sangat Baik</span>
                             @elseif($kinerja->nilai_kerjasama >= 70)
-                                <span class="badge bg-primary">Baik</span>
+                                <span class="badge bg-primary text-white">Baik</span>
                             @elseif($kinerja->nilai_kerjasama >= 60)
-                                <span class="badge bg-warning">Cukup</span>
+                                <span class="badge bg-warning text-white">Cukup</span>
                             @else
-                                <span class="badge bg-danger">Perlu Perbaikan</span>
+                                <span class="badge bg-danger text-white">Perlu Perbaikan</span>
                             @endif
                         </div>
                     </div>

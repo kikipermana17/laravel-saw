@@ -69,7 +69,7 @@
                                             <td>{{ $loop->iteration + ($absensiList->currentPage() - 1) * $absensiList->perPage() }}
                                             </td>
                                             @if (auth()->user()->isAdmin() || auth()->user()->isManager())
-                                                <td>{{ $absensi->user->nama }}</td>
+                                                <td>{{ $absensi->user->name }}</td>
                                             @endif
                                             <td class="text-white">{{ $absensi->tanggal->format('d/m/Y') }}</td>
                                             <td>

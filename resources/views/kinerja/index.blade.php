@@ -66,7 +66,6 @@
                         <th>Kerjasama</th>
                         <th>Evaluator</th>
                         <th>Komentar</th>
-                        <th>Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -94,14 +93,6 @@
                         </td>
                         <td>{{ $score->evaluator->name }}</td>
                         <td>{{ $score->keterangan ?? '-' }}</td>
-                        <td>
-                            <a href="{{ route('kinerja.show', $score->id) }}" class="btn btn-sm btn-info text-white mb-1 mt-2" title="Detail">
-                                <i class="fas fa-eye"></i>
-                            </a>
-                            <a href="{{ route('kinerja.edit', $score->id) }}" class="btn btn-sm btn-warning text-white mb-2" title="Edit">
-                                <i class="fas fa-pen"></i>
-                            </a>
-                        </td>
                     </tr>
                     @empty
                     <tr>
