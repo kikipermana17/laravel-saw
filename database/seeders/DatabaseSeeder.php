@@ -3,7 +3,9 @@
 namespace Database\Seeders;
 
 // use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
@@ -12,11 +14,28 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // \App\Models\User::factory(10)->create();
+        // Buat admin default
+        User::create([
+            'name' => 'Administrator',
+            'email' => 'admin@app.com',
+            'password' => Hash::make('password'),
+            'role' => 'admin',
+            'status_aktif' => true,
+            'nip' => 'ADM001',
+            'jabatan' => 'Administrator',
+            'departemen' => 'IT',
+        ]);
 
-        // \App\Models\User::factory()->create([
-        //     'name' => 'Test User',
-        //     'email' => 'test@example.com',
-        // ]);
+        // Buat manager default
+        User::create([
+            'name' => 'Manager HRD',
+            'email' => 'manager@app.com',
+            'password' => Hash::make('password'),
+            'role' => 'manager',
+            'status_aktif' => true,
+            'nip' => 'MGR001',
+            'jabatan' => 'Manager',
+            'departemen' => 'HRD',
+        ]);
     }
 }

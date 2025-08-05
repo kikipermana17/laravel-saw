@@ -1,0 +1,245 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Carbon\Carbon;
+use App\Models\Absensi;
+use Illuminate\Support\Str;
+use Illuminate\Http\Request;
+use App\Services\LuxandApiService;
+use Illuminate\Support\Facades\Storage;
+
+class AbsensiController extends Controller
+{
+    private $luxandService;
+
+    public function __construct(LuxandApiService $luxandService)
+    {
+        $this->middleware('auth');
+        $this->luxandService = $luxandService;
+    }
+
+    public function index()
+    {
+        $user = auth()->user();
+        
+        if ($user->isKaryawan()) {
+            $absensiList = Absensi::where('user_id', $user->id)
+                ->orderBy('tanggal', 'desc')
+                ->paginate(10);
+        } else {
+            $absensiList = Absensi::with('user')
+                ->orderBy('tanggal', 'desc')
+                ->paginate(10);
+        }
+
+        return view('absensi.index', compact('absensiList'));
+    }
+
+    public function create()
+    {
+        $user = auth()->user();
+        $absensiHariIni = Absensi::where('user_id', $user->id)
+            ->whereDate('tanggal', today())
+            ->first();
+
+        return view('absensi.create', compact('absensiHariIni'));
+    }
+
+    public function store(Request $request)
+    {
+        $request->validate([
+            'foto' => 'required',
+            'tipe' => 'required|in:masuk,keluar'
+        ]);
+
+        $user = auth()->user();
+        
+        if (!$user->luxand_uuid) {
+            return back()->withErrors([
+                'error' => 'Wajah Anda belum terdaftar. Silakan hubungi admin.'
+            ]);
+        }
+
+        // Ubah base64 menjadi file
+        $imageData = $request->input('foto');
+        if(strpos($imageData, 'data:image') !== 0) {
+            return back()->withErrors('Format foto tidak sesuai.');
+        }
+        $base64image = preg_replace('#^data:image/\w+;base64,#i', '', $imageData);
+        $namaFoto = 'absensi_' . $user->id . '_' . time() . '.jpg';
+        $pathFoto = 'public/absensi/' . $namaFoto;
+        Storage::makeDirectory('public/absensi');
+        $fullPath = storage_path('app/' . $pathFoto);
+        file_put_contents($fullPath, base64_decode($base64image));
+
+        // Kenali wajah
+        // $hasilPengenalan = $this->luxandService->kenaliWajah($fullPath);
+        $hasilPengenalan = app('App\Services\LuxandApiService')->kenaliWajah($fullPath);
+
+        if (!$hasilPengenalan || !is_array($hasilPengenalan) || empty($hasilPengenalan)) {
+            Storage::delete($pathFoto);
+            return back()->withErrors('Wajah tidak dapat dikenali.');
+        }
+
+        // Cek apakah wajah cocok
+        $threshold = 0.85;
+        $wajahCocok = false;
+        foreach($hasilPengenalan as $face) {
+            if (isset($face['uuid']) && $face['uuid'] === $user->luxand_uuid && isset($face['probability']) && $face['probability'] >= $threshold) {
+                $wajahCocok = true; break;
+            }
+        }
+
+        if (!$wajahCocok) {
+            Storage::delete($pathFoto);
+            return back()->withErrors([
+                'error' => 'Wajah tidak cocok dengan data yang terdaftar.'
+            ]);
+        }
+
+        // Proses absensi
+        $tanggalHariIni = today();
+        $waktuSekarang = now()->format('H:i:s');
+        
+        $absensi = Absensi::firstOrCreate(
+            [
+                'user_id' => $user->id,
+                'tanggal' => $tanggalHariIni
+            ],
+            [
+                'status' => 'hadir'
+            ]
+        );
+
+        if ($request->tipe === 'masuk') {
+            if ($absensi->waktu_masuk) {
+                Storage::delete($pathFoto);
+                return redirect()->back()->withErrors([
+                    'error' => 'Anda sudah melakukan absensi masuk hari ini.'
+                ]);
+            }
+
+            // Cek keterlambatan (batas jam 08:00)
+            $batasWaktu = Carbon::createFromTime(8, 0, 0);
+            $waktuMasuk = Carbon::createFromTimeString($waktuSekarang);
+            
+            $status = $waktuMasuk->gt($batasWaktu) ? 'terlambat' : 'hadir';
+            
+            $absensi->update([
+                'waktu_masuk' => $waktuSekarang,
+                'status' => $status,
+                'foto_masuk' => $namaFoto
+            ]);
+
+            $pesan = $status === 'terlambat' ? 
+                'Absensi masuk berhasil. Anda terlambat.' : 
+                'Absensi masuk berhasil.';
+
+        } else { // keluar
+            if (!$absensi->waktu_masuk) {
+                Storage::delete($pathFoto);
+                return redirect()->back()->withErrors([
+                    'error' => 'Anda belum melakukan absensi masuk.'
+                ]);
+            }
+
+            if ($absensi->waktu_keluar) {
+                Storage::delete($pathFoto);
+                return redirect()->back()->withErrors([
+                    'error' => 'Anda sudah melakukan absensi keluar hari ini.'
+                ]);
+            }
+
+            $absensi->update([
+                'waktu_keluar' => $waktuSekarang,
+                'foto_keluar' => $namaFoto
+            ]);
+
+            $pesan = 'Absensi keluar berhasil.';
+        }
+
+        return redirect()->route('absensi.index')->with('success', $pesan);
+    }
+
+    public function show($id)
+    {
+        $absensi = Absensi::with('user')->findOrFail($id);
+        return view('absensi.show', compact('absensi'));
+    }
+
+    public function laporanHarian(Request $request)
+    {
+        $tanggal = $request->get('tanggal', today()->format('Y-m-d'));
+        
+        $absensiList = Absensi::with('user')
+            ->whereDate('tanggal', $tanggal)
+            ->orderBy('waktu_masuk')
+            ->get();
+
+        return view('absensi.laporan-harian', compact('absensiList', 'tanggal'));
+    }
+
+    public function laporanBulanan(Request $request)
+    {
+        $bulan = $request->get('bulan', now()->month);
+        $tahun = $request->get('tahun', now()->year);
+        
+        $absensiList = Absensi::with('user')
+            ->whereMonth('tanggal', $bulan)
+            ->whereYear('tanggal', $tahun)
+            ->orderBy('tanggal', 'desc')
+            ->paginate(20);
+
+        return view('absensi.laporan-bulanan', compact('absensiList', 'bulan', 'tahun'));
+    }
+
+    public function recognize(Request $request)
+    {
+        $user = auth()->user();
+        if(!$user->luxand_uuid) {
+            return response()->json(['success' => false, 'message' => 'Wajah Anda belum terdaftar.']);
+        }
+        $imageData = $request->input('image');
+        if(!$imageData) {
+            return response()->json(['success' => false, 'message' => 'Foto tidak terkirim.']);
+        }
+        try {
+            // Decode dan simpan file sementara
+            $base64image = preg_replace('#^data:image/\w+;base64,#i', '', $imageData);
+            $filename = 'absensi_webcam_' . $user->id . '_' . time() . '_' . Str::random(5) . '.jpg';
+            Storage::makeDirectory('public/absensi');
+            $filepath = storage_path('app/public/absensi/' . $filename);
+            file_put_contents($filepath, base64_decode($base64image));
+
+            // Recognize
+            $hasil = app('App\Services\LuxandApiService')->kenaliWajah($filepath);
+
+            // Hapus file sementara
+            @unlink($filepath);
+
+            // Cek hasil (pastikan Luxand response berupa array list face)
+            if(!$hasil || !is_array($hasil) || count($hasil) == 0) {
+                return response()->json(['success' => false, 'message' => 'Wajah tidak dikenali.']);
+            }
+            $found = null;
+            foreach($hasil as $face) {
+                if(isset($face['uuid']) && $face['uuid'] === $user->luxand_uuid) {
+                    $found = $face; break;
+                }
+            }
+            if(!$found) {
+                return response()->json(['success' => false, 'message' => 'Wajah tidak cocok dengan data Anda.']);
+            }
+            return response()->json([
+                'success' => true,
+                'face' => [
+                    'probability' => $found['probability'],
+                    'name' => $found['name'] ?? null
+                ]
+            ]);
+        } catch(\Exception $e) {
+            return response()->json(['success' => false, 'message' => 'Error: '.$e->getMessage()]);
+        }
+    }
+}

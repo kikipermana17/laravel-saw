@@ -21,6 +21,12 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'role',
+        'luxand_uuid',
+        'status_aktif',
+        'nip',
+        'jabatan',
+        'departemen',
     ];
 
     /**
@@ -41,5 +47,26 @@ class User extends Authenticatable
     protected $casts = [
         'email_verified_at' => 'datetime',
         'password' => 'hashed',
+        'status_aktif' => 'boolean',
     ];
+
+    public function absensi()
+    {
+        return $this->hasMany(Absensi::class);
+    }
+
+    public function isAdmin()
+    {
+        return $this->role === 'admin';
+    }
+
+    public function isManager()
+    {
+        return $this->role === 'manager';
+    }
+
+    public function isKaryawan()
+    {
+        return $this->role === 'staf';
+    }
 }

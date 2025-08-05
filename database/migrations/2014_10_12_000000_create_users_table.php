@@ -17,6 +17,12 @@ return new class extends Migration
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
+            $table->enum('role', ['admin', 'manager', 'staf'])->default('staf');
+            $table->string('luxand_uuid')->nullable();
+            $table->boolean('status_aktif')->default(true);
+            $table->string('nip')->unique();
+            $table->string('jabatan')->nullable();
+            $table->string('departemen')->nullable();
             $table->rememberToken();
             $table->timestamps();
         });
