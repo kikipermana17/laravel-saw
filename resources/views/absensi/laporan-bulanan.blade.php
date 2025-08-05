@@ -50,7 +50,7 @@
             </div>
 
             <!-- Info Periode -->
-            <div class="alert alert-info">
+            <div class="alert alert-info text-white bg-dark">
                 <h5><i class="icon fas fa-calendar"></i> Laporan Periode: {{ \Carbon\Carbon::create()->month($bulan)->format('F') }} {{ $tahun }}</h5>
                 <div class="row">
                     <div class="col-md-3">
@@ -89,19 +89,19 @@
                         <tr>
                             <td>{{ ($absensiList->currentPage() - 1) * $absensiList->perPage() + $index + 1 }}</td>
                             <td>{{ $absensi->tanggal->format('d/m/Y') }}</td>
-                            <td>{{ $absensi->user->nama }}</td>
+                            <td>{{ $absensi->user->name }}</td>
                             <td>{{ $absensi->user->nip }}</td>
                             <td>{{ $absensi->user->jabatan ?? '-' }}</td>
                             <td>
                                 @if($absensi->waktu_masuk)
-                                    {{ $absensi->waktu_masuk }}
+                                    {{ $absensi->waktu_masuk->format('H:i:s') }}
                                 @else
                                     <span class="text-muted">-</span>
                                 @endif
                             </td>
                             <td>
                                 @if($absensi->waktu_keluar)
-                                    {{ $absensi->waktu_keluar }}
+                                    {{ $absensi->waktu_keluar->format('H:i:s') }}
                                 @else
                                     <span class="text-muted">-</span>
                                 @endif
@@ -143,9 +143,9 @@
                     });
                 @endphp
                 
-                <div class="table-responsive">
+                <div class="table-responsive mt-2">
                     <table class="table table-bordered">
-                        <thead>
+                         <thead class="thead-dark">
                             <tr>
                                 <th>Nama</th>
                                 <th>NIP</th>
@@ -159,7 +159,7 @@
                         <tbody>
                             @foreach($statistik as $stat)
                             <tr>
-                                <td>{{ $stat['user']->nama }}</td>
+                                <td>{{ $stat['user']->name }}</td>
                                 <td>{{ $stat['user']->nip }}</td>
                                 <td>{{ $stat['total'] }}</td>
                                 <td><span class="badge badge-success">{{ $stat['hadir'] }}</span></td>

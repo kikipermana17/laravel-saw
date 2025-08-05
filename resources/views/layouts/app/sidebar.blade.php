@@ -39,6 +39,18 @@
                         <p class="text-white">Absensi</p>
                     </a>
                 </li>
+
+                @if (Auth::user()->role == 'manager')
+                    <li class="nav-item">
+                        <a href="widgets.html">
+                            <i class="fas fa-user-friends"></i>
+                            <p class="text-white">Penilaian</p>
+                        </a>
+                    </li>
+                @endif
+
+                @if (Auth::user()->role == 'admin')
+                {{-- Data Master --}}
                 <li class="nav-section">
                     <span class="sidebar-mini-icon">
                         <i class="fa fa-ellipsis-h"></i>
@@ -60,20 +72,48 @@
                                 </a>
                             </li>
                             <li class="nav-item">
-                                <a href="widgets.html">
-                                    <i class="fas fa-user-friends"></i>
+                                <a href="{{ route('kriteria.index')}}">
+                                    <i class="fas fa-list"></i>
                                     <p class="text-white">Kriteria</p>
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a href="widgets.html">
-                                    <i class="fas fa-user-friends"></i>
-                                    <p class="text-white">Penilaian</p>
                                 </a>
                             </li>
                         </ul>
                     </div>
                 </li>
+                @endif
+
+                @if (Auth::user()->role == 'admin' || Auth::user()->role == 'manager')
+                {{-- Laporan --}}
+                <li class="nav-section">
+                    <span class="sidebar-mini-icon">
+                        <i class="fa fa-ellipsis-h"></i>
+                    </span>
+                    <h4 class="text-section text-white">Generate</h4>
+                </li>
+                <li class="nav-item">
+                    <a data-toggle="collapse" href="#report">
+                        <i class="fas fa-layer-group"></i>
+                        <p class="text-white">Laporan</p>
+                        <span class="caret"></span>
+                    </a>
+                    <div class="collapse" id="report">
+                        <ul class="nav nav-collapse">
+                            <li class="nav-item">
+                                <a href="{{ route('absensi.laporan-harian')}}">
+                                    <i class="fas fa-file-signature"></i>
+                                    <p class="text-white">Laporan Harian</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="{{ route('absensi.laporan-bulanan')}}">
+                                    <i class="fas fa-file-alt"></i>
+                                    <p class="text-white">Laporan Bulanan</p>
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                </li>
+                @endif
             </ul>
         </div>
     </div>

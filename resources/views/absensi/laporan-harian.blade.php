@@ -34,11 +34,11 @@
             </div>
 
             <!-- Info Tanggal -->
-            <div class="alert alert-info">
+            <div class="alert alert-info text-white bg-dark">
                 <h5><i class="icon fas fa-calendar"></i> Laporan Tanggal: {{ \Carbon\Carbon::parse($tanggal)->format('d F Y') }}</h5>
                 <p>Total Karyawan Hadir: {{ $absensiList->where('status', 'hadir')->count() }}</p>
                 <p>Total Karyawan Terlambat: {{ $absensiList->where('status', 'terlambat')->count() }}</p>
-                <p>Total Karyawan Belum Absen: {{ \App\Models\User::where('peran', 'karyawan')->where('status_aktif', true)->count() - $absensiList->count() }}</p>
+                <p>Total Karyawan Belum Absen: {{ \App\Models\User::where('role', 'staf')->where('status_aktif', true)->count() - $absensiList->count() }}</p>
             </div>
 
             <!-- Tabel Laporan -->
@@ -60,7 +60,7 @@
                         @forelse($absensiList as $index => $absensi)
                         <tr>
                             <td>{{ $index + 1 }}</td>
-                            <td>{{ $absensi->user->nama }}</td>
+                            <td>{{ $absensi->user->name }}</td>
                             <td>{{ $absensi->user->nip }}</td>
                             <td>{{ $absensi->user->jabatan ?? '-' }}</td>
                             <td>
@@ -95,7 +95,7 @@
 
             <!-- Karyawan yang Belum Absen -->
             @php
-                $karyawanBelumAbsen = \App\Models\User::where('peran', 'karyawan')
+                $karyawanBelumAbsen = \App\Models\User::where('role', 'staf')
                     ->where('status_aktif', true)
                     ->whereNotIn('id', $absensiList->pluck('user_id'))
                     ->get();
@@ -119,7 +119,7 @@
                             @foreach($karyawanBelumAbsen as $index => $karyawan)
                             <tr>
                                 <td>{{ $index + 1 }}</td>
-                                <td>{{ $karyawan->nama }}</td>
+                                <td>{{ $karyawan->name }}</td>
                                 <td>{{ $karyawan->nip }}</td>
                                 <td>{{ $karyawan->jabatan ?? '-' }}</td>
                                 <td><span class="badge badge-danger">Belum Absen</span></td>
