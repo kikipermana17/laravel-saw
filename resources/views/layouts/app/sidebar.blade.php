@@ -110,6 +110,12 @@
                                     <p class="text-white">Laporan Bulanan</p>
                                 </a>
                             </li>
+                            <li class="nav-item">
+                                <a href="{{ route('kinerja.index')}}">
+                                    <i class="fas fa-user-friends"></i>
+                                    <p class="text-white">Kinerja Karyawan</p>
+                                </a>
+                            </li>
                         </ul>
                     </div>
                 </li>
