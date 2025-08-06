@@ -15,7 +15,9 @@ class LuxandApiService
     public function __construct()
     {
         $this->client = new Client();
-        $this->token = env('LUXAND_API_TOKEN');
+        // $this->token = env('LUXAND_API_TOKEN');
+        $this->token = "8f141f887a9340aa96435847b691b124";
+        Log::info('Luxand token yang digunakan: ' . $this->token);
         $this->baseUrl = "https://api.luxand.cloud";
     }
 

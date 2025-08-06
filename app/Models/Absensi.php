@@ -21,14 +21,14 @@ class Absensi extends Model
     ];
 
     protected $casts = [
-        'waktu_masuk' => 'datetime',
-        'waktu_keluar' => 'datetime',
+        'waktu_masuk' => 'datetime:H:i:s',
+        'waktu_keluar' => 'datetime:H:i:s',
         'tanggal' => 'date',
     ];
 
     public function user()
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class, 'user_id');
     }
 
     public function isTerlambat()

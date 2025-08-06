@@ -17,7 +17,7 @@ return new class extends Migration
             $table->date('tanggal');
             $table->time('waktu_masuk')->nullable();
             $table->time('waktu_keluar')->nullable();
-            $table->enum('status', ['hadir', 'izin', 'sakit', 'cuti', 'alpa'])->default('alpa');
+            $table->enum('status', ['hadir', 'terlambat', 'alpa'])->default('alpa');
             $table->text('keterangan')->nullable();
             $table->string('foto_masuk')->nullable();
             $table->string('foto_keluar')->nullable();

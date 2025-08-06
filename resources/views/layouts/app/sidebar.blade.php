@@ -72,6 +72,12 @@
                             <p class="text-white">Kinerja Karyawan</p>
                         </a>
                     </li>
+                    <li class="nav-item">
+                        <a href="{{ route('saw.index') }}">
+                            <i class="fas fa-medal"></i>
+                            <p class="text-white">Karyawan Terbaik</p>
+                        </a>
+                    </li>
                 @endif
 
                 @if (Auth::user()->role == 'admin' || Auth::user()->role == 'manager')

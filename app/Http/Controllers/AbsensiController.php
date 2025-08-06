@@ -7,6 +7,7 @@ use App\Models\Absensi;
 use Illuminate\Support\Str;
 use Illuminate\Http\Request;
 use App\Services\LuxandApiService;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
 class AbsensiController extends Controller
@@ -121,10 +122,16 @@ class AbsensiController extends Controller
             }
 
             // Cek keterlambatan (batas jam 08:00)
-            $batasWaktu = Carbon::createFromTime(8, 0, 0);
-            $waktuMasuk = Carbon::createFromTimeString($waktuSekarang);
-            
+            $batasWaktu = Carbon::createFromTime(8, 0, 0); // 08:00:00
+            $waktuMasuk = Carbon::now(); // Current time
+
             $status = $waktuMasuk->gt($batasWaktu) ? 'terlambat' : 'hadir';
+
+            Log::debug('Updating with:', [
+                'waktu_masuk' => $waktuSekarang,
+                'status' => $status,
+                'foto_masuk' => $namaFoto
+            ]);
             
             $absensi->update([
                 'waktu_masuk' => $waktuSekarang,

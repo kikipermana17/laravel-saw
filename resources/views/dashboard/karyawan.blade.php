@@ -89,7 +89,7 @@
                     @endif
                     
                     @if($absensiHariIni && $absensiHariIni->waktu_masuk)
-                        <div class="mt-3 ml-4">
+                        <div class="mt-3">
                             <small class="text-white">
                                 Masuk: {{ $absensiHariIni->waktu_masuk->format('H:i') }}
                                 @if($absensiHariIni->status === 'terlambat')
@@ -100,7 +100,7 @@
                     @endif
                     
                     @if($absensiHariIni && $absensiHariIni->waktu_keluar)
-                        <div class="mr-5">
+                        <div class="mt-2">
                             <small class="text-white">
                                 Keluar: {{ $absensiHariIni->waktu_keluar->format('H:i') }}
                             </small>

@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\SAWController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\AbsensiController;
 use App\Http\Controllers\KinerjaController;
@@ -44,7 +45,14 @@ Route::middleware(['auth'])->group(function() {
         Route::get('kriteria/{kriteria}/edit', [KriteriaController::class, 'edit'])->name('kriteria.edit');
 
         // Karyawan routes
-        Route::resource('karyawan', KaryawanController::class);
+        // Route::resource('karyawan', KaryawanController::class);
+        Route::get('karyawan', [KaryawanController::class,'index'])->name('karyawan.index');
+        Route::post('karyawan', [KaryawanController::class, 'store'])->name('karyawan.store');
+        Route::get('karyawan/create', [KaryawanController::class, 'create'])->name('karyawan.create');
+        Route::get('karyawan/{karyawan}', [KaryawanController::class, 'show'])->name('karyawan.show');
+        Route::put('karyawan/{karyawan}', [KaryawanController::class, 'update'])->name('karyawan.update');
+        Route::delete('karyawan/{karyawan}', [KaryawanController::class, 'destroy'])->name('karyawan.destroy');
+        Route::get('karyawan/{karyawan}/edit', [KaryawanController::class, 'edit'])->name('karyawan.edit');
         Route::patch('karyawan/{id}/nonaktifkan', [KaryawanController::class, 'nonaktifkan'])->name('karyawan.nonaktifkan');
         Route::patch('karyawan/{id}/aktifkan', [KaryawanController::class, 'aktifkan'])->name('karyawan.aktifkan');
         Route::patch('/karyawan/{id}/toggle-status', [KaryawanController::class, 'toggleStatus'])->name('karyawan.toggle-status');
@@ -63,5 +71,9 @@ Route::middleware(['auth'])->group(function() {
         Route::get('kinerja/{kinerja}/edit', [KinerjaController::class, 'edit'])->name('kinerja.edit');
         Route::put('kinerja/{kinerja}', [KinerjaController::class, 'update'])->name('kinerja.update');
         // Route::delete('kinerja/{kinerja}', [KinerjaController::class, 'destroy'])->name('kinerja.destroy');
+
+        // SAW Karyawan Terbaik
+        Route::get('/saw', [SAWController::class, 'index'])->name('saw.index');
+        Route::get('/saw/detail/{userId}', [SAWController::class, 'detail'])->name('saw.show');
     });
 });
