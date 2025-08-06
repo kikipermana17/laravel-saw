@@ -61,6 +61,11 @@ class User extends Authenticatable
         return $this->hasMany(Kinerja::class);
     }
 
+    public function pengajuanCuti()
+    {
+        return $this->hasMany(PengajuanCuti::class);
+    }
+
     public function isAdmin()
     {
         return $this->role === 'admin';

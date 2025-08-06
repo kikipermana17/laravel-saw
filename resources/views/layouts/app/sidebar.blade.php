@@ -39,6 +39,12 @@
                         <p class="text-white">Absensi</p>
                     </a>
                 </li>
+                <li class="nav-item">
+                    <a href="{{ route('cuti.index') }}">
+                        <i class="fas fa-calendar-plus"></i>
+                        <p class="text-white">Pengajuan Cuti</p>
+                    </a>
+                </li>
 
                 {{-- @if (Auth::user()->role == 'manager')
                     <li class="nav-item">

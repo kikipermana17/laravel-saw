@@ -8,6 +8,7 @@ use App\Http\Controllers\AbsensiController;
 use App\Http\Controllers\KinerjaController;
 use App\Http\Controllers\KaryawanController;
 use App\Http\Controllers\KriteriaController;
+use App\Http\Controllers\PengajuanCutiController;
 
 /*
 |--------------------------------------------------------------------------
@@ -32,6 +33,15 @@ Route::middleware(['auth'])->group(function() {
     // Absensi routes
     Route::resource('absensi', AbsensiController::class)->only(['index', 'create', 'store', 'show']);
     Route::post('/absensi/recognize', [AbsensiController::class, 'recognize'])->name('absensi.recognize');
+
+    // Cuti routes
+    Route::get('/cuti', [PengajuanCutiController::class, 'index'])->name('cuti.index');
+    Route::post('/cuti', [PengajuanCutiController::class, 'store'])->name('cuti.store');
+    Route::get('/cuti/create', [PengajuanCutiController::class, 'create'])->name('cuti.create');
+    Route::get('/cuti/{pengajuanCuti}', [PengajuanCutiController::class, 'show'])->name('cuti.show');
+    Route::delete('/cuti/{pengajuanCuti}', [PengajuanCutiController::class, 'destroy'])->name('cuti.destroy');
+    Route::get('/cuti/{pengajuanCuti}/edit', [PengajuanCutiController::class, 'edit'])->name('cuti.edit');
+    Route::put('/cuti/{pengajuanCuti}', [PengajuanCutiController::class, 'update'])->name('cuti.update');
     
     // Karyawan routes (admin only)
     Route::group(['middleware'=>'role:admin', 'prefix' => 'admin'],function () {
@@ -75,5 +85,12 @@ Route::middleware(['auth'])->group(function() {
         // SAW Karyawan Terbaik
         Route::get('/saw', [SAWController::class, 'index'])->name('saw.index');
         Route::get('/saw/detail/{userId}', [SAWController::class, 'detail'])->name('saw.show');
+    });
+
+    Route::group(['middleware'=>'role:manager', 'prefix'=>'manager'], function () {
+        Route::post('/cuti/{pengajuanCuti}/disetujui', [PengajuanCutiController::class, 'approve'])
+            ->name('cuti.disetujui');
+        Route::post('/cuti/{pengajuanCuti}/ditolak', [PengajuanCutiController::class, 'reject'])
+            ->name('cuti.ditolak');
     });
 });
