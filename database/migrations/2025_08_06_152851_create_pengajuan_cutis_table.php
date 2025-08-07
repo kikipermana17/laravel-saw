@@ -18,7 +18,7 @@ return new class extends Migration
             $table->date('tanggal_selesai');
             $table->enum('type', ['cuti', 'izin', 'sakit']);
             $table->text('alasan');
-            $table->enum('status', ['menunggu', 'disetujui', 'ditolak'])->default('menunggu');
+            $table->enum('status', ['menunggu', 'disetujui', 'ditolak', 'dibatalkan'])->default('menunggu');
             $table->foreignId('disetujui_oleh')->nullable()->constrained('users')->onDelete('set null');
             $table->text('alasan_penolakan')->nullable();
             $table->timestamps();

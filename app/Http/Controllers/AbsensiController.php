@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use Carbon\Carbon;
+use App\Models\User;
 use App\Models\Absensi;
 use Illuminate\Support\Str;
 use Illuminate\Http\Request;
+use App\Models\PengajuanCuti;
 use App\Services\LuxandApiService;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -44,6 +46,14 @@ class AbsensiController extends Controller
             ->whereDate('tanggal', today())
             ->first();
 
+        // Cek jika user sedang dalam masa cuti
+        $cutiAktif = $this->checkActiveCuti($user->id);
+        if ($cutiAktif) {
+            return redirect()->route('absensi.index')->withErrors([
+                'error' => "Anda sedang dalam masa {$cutiAktif->type} dari tanggal {$cutiAktif->tanggal_mulai->format('d/m/Y')} sampai {$cutiAktif->tanggal_selesai->format('d/m/Y')}. Tidak bisa melakukan absensi."
+            ]);
+        }
+
         return view('absensi.create', compact('absensiHariIni'));
     }
 
@@ -55,6 +65,14 @@ class AbsensiController extends Controller
         ]);
 
         $user = auth()->user();
+
+        // Check if user has active leave/permission
+        $cutiAktif = $this->checkActiveCuti($user->id);
+        if ($cutiAktif) {
+            return back()->withErrors([
+                'error' => "Anda sedang dalam masa {$cutiAktif->type} dari tanggal {$cutiAktif->tanggal_mulai->format('d/m/Y')} sampai {$cutiAktif->tanggal_selesai->format('d/m/Y')}. Tidak bisa melakukan absensi."
+            ]);
+        }
         
         if (!$user->luxand_uuid) {
             return back()->withErrors([
@@ -204,6 +222,16 @@ class AbsensiController extends Controller
     public function recognize(Request $request)
     {
         $user = auth()->user();
+
+        // Check if user has active leave/permission
+        $cutiAktif = $this->checkActiveCuti($user->id);
+        if ($cutiAktif) {
+            return response()->json([
+                'success' => false, 
+                'message' => "Anda sedang dalam masa {$cutiAktif->type} sampai tanggal {$cutiAktif->tanggal_selesai->format('d/m/Y')}."
+            ]);
+        }
+
         if(!$user->luxand_uuid) {
             return response()->json(['success' => false, 'message' => 'Wajah Anda belum terdaftar.']);
         }
@@ -248,5 +276,48 @@ class AbsensiController extends Controller
         } catch(\Exception $e) {
             return response()->json(['success' => false, 'message' => 'Error: '.$e->getMessage()]);
         }
+    }
+
+    public function tandaiAlpaManual()
+    {
+        $hariIni = Carbon::today()->toDateString();
+        $jamSekarang = Carbon::now()->format('H:i:s');
+
+        if ($jamSekarang < '17:00:00') {
+            return redirect()->back()->with('error', 'Aksi ini hanya bisa dilakukan setelah jam 17:00');
+        }
+
+        $userSudahAbsen = Absensi::whereDate('tanggal', $hariIni)->pluck('user_id')->toArray();
+        $userSemua = User::where('role', 'staf')->pluck('id')->toArray();
+        $userBelumAbsen = array_diff($userSemua, $userSudahAbsen);
+
+        foreach ($userBelumAbsen as $userId) {
+
+            // Cek jika user sedang dalam masa cuti sebelum membuat absensi
+            $cutiAktif = $this->checkActiveCuti($userId, $hariIni);
+
+            if (!$cutiAktif) {
+                Absensi::create([
+                    'user_id' => $userId,
+                    'tanggal' => $hariIni,
+                    'jam_masuk' => null,
+                    'jam_keluar' => null,
+                    'status' => 'alpa',
+                ]);
+            }
+        }
+
+        return redirect()->back()->with('success', 'Karyawan yang belum absen ditandai sebagai alpa.');
+    }
+
+    private function checkActiveCuti($userId, $tanggal = null)
+    {
+        $tanggal = $tanggal ? Carbon::parse($tanggal) : now();
+        
+        return PengajuanCuti::where('user_id', $userId)
+            ->where('status', 'disetujui')
+            ->where('tanggal_mulai', '<=', $tanggal->format('Y-m-d'))
+            ->where('tanggal_selesai', '>=', $tanggal->format('Y-m-d'))
+            ->first();
     }
 }

@@ -85,6 +85,8 @@ Route::middleware(['auth'])->group(function() {
         // SAW Karyawan Terbaik
         Route::get('/saw', [SAWController::class, 'index'])->name('saw.index');
         Route::get('/saw/detail/{userId}', [SAWController::class, 'detail'])->name('saw.show');
+
+        Route::post('/absensi/tandai-alpa', [AbsensiController::class, 'tandaiAlpaManual'])->name('absensi.tandaiAlpaManual');
     });
 
     Route::group(['middleware'=>'role:manager', 'prefix'=>'manager'], function () {

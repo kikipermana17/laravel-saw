@@ -86,23 +86,25 @@ class PengajuanCutiController extends Controller
         ]);
 
         // Buat/mengupdate record absensi untuk setiap hari dalam periode cuti/izin/sakit
-        $date = Carbon::parse($pengajuanCuti->tanggal_mulai);
-        $tanggalSelesai = Carbon::parse($pengajuanCuti->tanggal_selesai);
+        $this->createAbsensiForLeave($pengajuanCuti);
 
-        while ($date <= $tanggalSelesai) {
-            Absensi::updateOrCreate(
-                [
-                    'user_id' => $pengajuanCuti->user_id,
-                    'tanggal' => Carbon::parse($date)->format('Y-m-d'),
-                ],
-                [
-                    'status' => $pengajuanCuti->type,
-                    'keterangan' => $pengajuanCuti->alasan
-                ]
-            );
+        // $date = Carbon::parse($pengajuanCuti->tanggal_mulai);
+        // $tanggalSelesai = Carbon::parse($pengajuanCuti->tanggal_selesai);
+
+        // while ($date <= $tanggalSelesai) {
+        //     Absensi::updateOrCreate(
+        //         [
+        //             'user_id' => $pengajuanCuti->user_id,
+        //             'tanggal' => Carbon::parse($date)->format('Y-m-d'),
+        //         ],
+        //         [
+        //             'status' => $pengajuanCuti->type,
+        //             'keterangan' => $pengajuanCuti->alasan
+        //         ]
+        //     );
             
-            $date->addDay();
-        }
+        //     $date->addDay();
+        // }
 
         return redirect()->back()
             ->with('success', 'Pengajuan telah disetujui dan data absensi diperbarui.');
@@ -134,6 +136,11 @@ class PengajuanCutiController extends Controller
             abort(403);
         }
 
+        // jika pengajuan disetujui, hapus absensi
+        if ($pengajuanCuti->status === 'disetujui') {
+            $this->deleteAbsensiForLeave($pengajuanCuti);
+        }
+
         $pengajuanCuti->delete();
 
         return redirect()->route('cuti.index')
@@ -155,7 +162,7 @@ class PengajuanCutiController extends Controller
 
     public function edit(PengajuanCuti $pengajuanCuti)
     {
-        // Only allow edit for pending requests owned by the user
+        // hanya user yang membuat pengajuan yang bisa mengedit
         if ($pengajuanCuti->user_id != auth()->id() || $pengajuanCuti->status != 'menunggu') {
             abort(403);
         }
@@ -165,7 +172,7 @@ class PengajuanCutiController extends Controller
 
     public function update(Request $request, PengajuanCuti $pengajuanCuti)
     {
-        // Only allow update for pending requests owned by the user
+        // hanya user yang membuat pengajuan yang bisa mengedit
         if ($pengajuanCuti->user_id != auth()->id() || $pengajuanCuti->status != 'menunggu') {
             abort(403);
         }
@@ -181,5 +188,77 @@ class PengajuanCutiController extends Controller
 
         return redirect()->route('cuti.index')
             ->with('success', 'Pengajuan berhasil diperbarui.');
+    }
+
+    private function createAbsensiForLeave(PengajuanCuti $pengajuanCuti)
+    {
+        $date = Carbon::parse($pengajuanCuti->tanggal_mulai);
+        $tanggalSelesai = Carbon::parse($pengajuanCuti->tanggal_selesai);
+
+        while ($date <= $tanggalSelesai) {
+            // Skip weekends (sabtu dan minggu) - opsional, copot jika tidak diperlukan
+            if (!$date->isWeekend()) {
+                Absensi::updateOrCreate(
+                    [
+                        'user_id' => $pengajuanCuti->user_id,
+                        'tanggal' => $date->format('Y-m-d'),
+                    ],
+                    [
+                        'waktu_masuk' => null,
+                        'waktu_keluar' => null,
+                        'status' => $pengajuanCuti->type,
+                        'keterangan' => $pengajuanCuti->alasan,
+                        'foto_masuk' => null,
+                        'foto_keluar' => null,
+                    ]
+                );
+            }
+            
+            $date->addDay();
+        }
+    }
+
+    private function deleteAbsensiForLeave(PengajuanCuti $pengajuanCuti)
+    {
+        $date = Carbon::parse($pengajuanCuti->tanggal_mulai);
+        $tanggalSelesai = Carbon::parse($pengajuanCuti->tanggal_selesai);
+
+        while ($date <= $tanggalSelesai) {
+            Absensi::where('user_id', $pengajuanCuti->user_id)
+                ->whereDate('tanggal', $date->format('Y-m-d'))
+                ->where('status', $pengajuanCuti->type)
+                ->whereNull('waktu_masuk')
+                ->whereNull('waktu_keluar')
+                ->delete();
+            
+            $date->addDay();
+        }
+    }
+
+    public function cancel(PengajuanCuti $pengajuanCuti)
+    {
+        if (!Auth::user()->role == 'manager' && !Auth::user()->role == 'admin') {
+            abort(403);
+        }
+
+        if ($pengajuanCuti->status !== 'disetujui') {
+            return redirect()->back()->with('error', 'Hanya pengajuan yang disetujui yang bisa dibatalkan.');
+        }
+
+        // cek jika cuti sudah dimulai
+        if (Carbon::parse($pengajuanCuti->tanggal_mulai)->isPast()) {
+            return redirect()->back()->with('error', 'Tidak dapat membatalkan cuti yang sudah dimulai.');
+        }
+
+        // menghapus data absensi
+        $this->deleteAbsensiForLeave($pengajuanCuti);
+
+        // update status ke dibatalkan
+        $pengajuanCuti->update([
+            'status' => 'dibatalkan',
+        ]);
+
+        return redirect()->back()
+            ->with('success', 'Pengajuan cuti berhasil dibatalkan dan data absensi dihapus.');
     }
 }

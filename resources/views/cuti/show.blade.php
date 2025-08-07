@@ -59,16 +59,16 @@
 
                     @if($pengajuanCuti->status != 'menunggu')
                     <dt class="col-sm-4">Disetujui Oleh</dt>
-                    <dd class="col-sm-8">{{ $pengajuanCuti->disetujui->name }}</dd>
+                    <dd class="col-sm-8">:&ensp;{{ $pengajuanCuti->disetujui->name }}</dd>
 
                     <dt class="col-sm-4">Tanggal Persetujuan</dt>
                     {{-- <dd class="col-sm-8">{{ $pengajuanCuti->updated_at }}</dd> --}}
-                    <dd class="col-sm-8">{{ \Carbon\Carbon::parse($pengajuanCuti->updated_at)->format('d/m/Y H:i') }}</dd>
+                    <dd class="col-sm-8">:&ensp;{{ \Carbon\Carbon::parse($pengajuanCuti->updated_at)->format('d/m/Y H:i') }}</dd>
                     @endif
 
                     @if($pengajuanCuti->status == 'ditolak')
                     <dt class="col-sm-4">Alasan Penolakan</dt>
-                    <dd class="col-sm-8">{{ $pengajuanCuti->alasan_penolakan ?? '-' }}</dd>
+                    <dd class="col-sm-8">:&ensp;{{ $pengajuanCuti->alasan_penolakan ?? '-' }}</dd>
                     @endif
                 </dl>
             </div>

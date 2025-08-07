@@ -50,7 +50,7 @@
                             <span class="badge bg-warning">Sakit</span>
                             @endif
                         </td>
-                        <td>{{ Str::limit($request->reason, 50) }}</td>
+                        <td>{{ Str::limit($request->alasan, 50) }}</td>
                         <td>
                             @if($request->status == 'menunggu')
                             <span class="badge bg-secondary">Menunggu</span>
@@ -87,29 +87,31 @@
                                         <i class="fas fa-check"></i> Setujui
                                     </button>
                                 </form>
-                                <button type="button" class="btn btn-sm btn-danger ms-1" data-bs-toggle="modal" data-bs-target="#rejectModal{{ $request->id }}">
-                                    <i class="fas fa-x"></i> Tolak
+                                <button type="button" class="btn btn-sm btn-danger ml-1" data-toggle="modal" data-target="#rejectModal{{ $request->id }}">
+                                    <i class="fas fa-times"></i> Tolak
                                 </button>
                             </div>
 
-                            <!-- Reject Modal -->
-                            <div class="modal fade" id="rejectModal{{ $request->id }}" tabindex="-1">
-                                <div class="modal-dialog">
-                                    <div class="modal-content">
+                            <!-- Modal Tolak -->
+                            <div class="modal fade" id="rejectModal{{ $request->id }}" tabindex="-1" role="dialog" aria-labelledby="rejectModalLabel{{ $request->id }}" aria-hidden="true">
+                                <div class="modal-dialog" role="document">
+                                    <div class="modal-content bg-dark text-white">
                                         <div class="modal-header">
-                                            <h5 class="modal-title">Tolak Pengajuan</h5>
-                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                            <h5 class="modal-title" id="rejectModalLabel{{ $request->id }}">Tolak Pengajuan</h5>
+                                            <button type="button" class="close text-white" data-dismiss="modal" aria-label="Tutup">
+                                                <span aria-hidden="true">&times;</span>
+                                            </button>
                                         </div>
                                         <form action="{{ route('cuti.ditolak', $request->id) }}" method="POST">
                                             @csrf
                                             <div class="modal-body">
-                                                <div class="mb-3">
-                                                    <label for="alasan_penolakan" class="form-label">Alasan Penolakan</label>
+                                                <div class="form-group">
+                                                    <label for="alasan_penolakan">Alasan Penolakan</label>
                                                     <textarea class="form-control" id="alasan_penolakan" name="alasan_penolakan" required></textarea>
                                                 </div>
                                             </div>
                                             <div class="modal-footer">
-                                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                                                <button type="button" class="btn btn-secondary" data-dismiss="modal">Batal</button>
                                                 <button type="submit" class="btn btn-danger">Tolak Pengajuan</button>
                                             </div>
                                         </form>
