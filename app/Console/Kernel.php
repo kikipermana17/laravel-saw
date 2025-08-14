@@ -2,6 +2,7 @@
 
 namespace App\Console;
 
+use App\Console\Commands\GenerateDemoData;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 
@@ -13,7 +14,18 @@ class Kernel extends ConsoleKernel
     protected function schedule(Schedule $schedule): void
     {
         // $schedule->command('inspire')->hourly();
-        $schedule->command('absensi:tandai-alpa')->dailyAt('17:01');
+        // $schedule->command('absensi:tandai-alpa')->dailyAt('17:01');
+        $schedule->command('absensi:tandai-alpa')
+            ->dailyAt('17:30')
+            ->appendOutputTo(storage_path('logs/tandai_alpa.log'));
+        $schedule->command('generate:kinerja')
+            ->monthlyOn(30, '23:45')
+            ->appendOutputTo(storage_path('logs/generate_kinerja.log'));
+        $schedule->command('backup:database')
+            ->weekly()
+            ->sundays()
+            ->at('02:00')
+            ->appendOutputTo(storage_path('logs/backup.log'));
     }
 
     /**

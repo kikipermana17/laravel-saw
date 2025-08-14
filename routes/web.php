@@ -71,7 +71,8 @@ Route::middleware(['auth'])->group(function() {
     Route::group(['middleware'=>'role:admin,manager', 'prefix' => 'data'],function () {
         // Laporan Absensi
         Route::get('laporan/harian', [AbsensiController::class, 'laporanHarian'])->name('absensi.laporan-harian');
-        Route::get('laporan/bulanan', [AbsensiController::class, 'laporanBulanan'])->name('absensi.laporan-bulanan');
+        Route::get('/laporan-bulanan', [AbsensiController::class, 'laporanBulanan'])
+            ->name('absensi.laporan-bulanan');
 
         // Kinerja
         Route::get('kinerja', [KinerjaController::class, 'index'])->name('kinerja.index');
@@ -80,7 +81,7 @@ Route::middleware(['auth'])->group(function() {
         Route::get('kinerja/{kinerja}', [KinerjaController::class, 'show'])->name('kinerja.show');
         Route::get('kinerja/{kinerja}/edit', [KinerjaController::class, 'edit'])->name('kinerja.edit');
         Route::put('kinerja/{kinerja}', [KinerjaController::class, 'update'])->name('kinerja.update');
-        // Route::delete('kinerja/{kinerja}', [KinerjaController::class, 'destroy'])->name('kinerja.destroy');
+        Route::delete('kinerja/{kinerja}', [KinerjaController::class, 'destroy'])->name('kinerja.destroy');
 
         // SAW Karyawan Terbaik
         Route::get('/saw', [SAWController::class, 'index'])->name('saw.index');
@@ -94,5 +95,9 @@ Route::middleware(['auth'])->group(function() {
             ->name('cuti.disetujui');
         Route::post('/cuti/{pengajuanCuti}/ditolak', [PengajuanCutiController::class, 'reject'])
             ->name('cuti.ditolak');
+        Route::get('/laporan-bulanan-pdf', [AbsensiController::class, 'exportPdf'])
+            ->name('absensi.laporan-bulanan.pdf');
+        Route::get('/laporan-bulanan-excel', [AbsensiController::class, 'exportExcel'])
+            ->name('absensi.laporan-bulanan.excel');
     });
 });

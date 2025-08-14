@@ -42,7 +42,7 @@
             </div>
 
             <!-- Tabel Laporan -->
-            <div class="table-responsive">
+            <div class="table-responsive text-white">
                 <table class="table table-bordered table-striped">
                     <thead class="thead-dark">
                         <tr>
@@ -65,14 +65,14 @@
                             <td>{{ $absensi->user->jabatan ?? '-' }}</td>
                             <td>
                                 @if($absensi->waktu_masuk)
-                                    {{ $absensi->waktu_masuk }}
+                                    {{ $absensi->waktu_masuk->format('H:i') }}
                                 @else
                                     <span class="text-muted">-</span>
                                 @endif
                             </td>
                             <td>
                                 @if($absensi->waktu_keluar)
-                                    {{ $absensi->waktu_keluar }}
+                                    {{ $absensi->waktu_keluar->format('H:i') }}
                                 @else
                                     <span class="text-muted">-</span>
                                 @endif
@@ -104,9 +104,9 @@
             @if($karyawanBelumAbsen->count() > 0)
             <div class="mt-4">
                 <h5>Karyawan yang Belum Absen:</h5>
-                <div class="table-responsive">
-                    <table class="table table-bordered">
-                        <thead>
+                <div class="table-responsive text-white">
+                    <table class="table table-bordered table-striped">
+                        <thead class="thead-dark">
                             <tr>
                                 <th>No</th>
                                 <th>Nama</th>

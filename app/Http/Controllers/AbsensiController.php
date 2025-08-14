@@ -5,11 +5,14 @@ namespace App\Http\Controllers;
 use Carbon\Carbon;
 use App\Models\User;
 use App\Models\Absensi;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Str;
 use Illuminate\Http\Request;
 use App\Models\PengajuanCuti;
+use App\Exports\AbsensiExport;
 use App\Services\LuxandApiService;
 use Illuminate\Support\Facades\Log;
+use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Support\Facades\Storage;
 
 class AbsensiController extends Controller
@@ -29,11 +32,13 @@ class AbsensiController extends Controller
         if ($user->isKaryawan()) {
             $absensiList = Absensi::where('user_id', $user->id)
                 ->orderBy('tanggal', 'desc')
-                ->paginate(10);
+                // ->paginate(10);
+                ->get();
         } else {
             $absensiList = Absensi::with('user')
                 ->orderBy('tanggal', 'desc')
-                ->paginate(10);
+                // ->paginate(10);
+                ->get();
         }
 
         return view('absensi.index', compact('absensiList'));
@@ -206,18 +211,18 @@ class AbsensiController extends Controller
     }
 
     public function laporanBulanan(Request $request)
-    {
-        $bulan = $request->get('bulan', now()->month);
-        $tahun = $request->get('tahun', now()->year);
-        
-        $absensiList = Absensi::with('user')
-            ->whereMonth('tanggal', $bulan)
-            ->whereYear('tanggal', $tahun)
-            ->orderBy('tanggal', 'desc')
-            ->paginate(20);
+        {
+            $bulan = $request->get('bulan', now()->month);
+            $tahun = $request->get('tahun', now()->year);
 
-        return view('absensi.laporan-bulanan', compact('absensiList', 'bulan', 'tahun'));
-    }
+            $absensiAll = Absensi::with('user')
+                ->whereMonth('tanggal', $bulan)
+                ->whereYear('tanggal', $tahun)
+                ->orderBy('tanggal', 'asc')
+                ->get();
+
+            return view('absensi.laporan-bulanan', compact('absensiAll', 'bulan', 'tahun'));
+        }
 
     public function recognize(Request $request)
     {
@@ -319,5 +324,47 @@ class AbsensiController extends Controller
             ->where('tanggal_mulai', '<=', $tanggal->format('Y-m-d'))
             ->where('tanggal_selesai', '>=', $tanggal->format('Y-m-d'))
             ->first();
+    }
+
+    public function exportExcel(Request $request)
+    {
+        if (!auth()->user()->isAdmin() && !auth()->user()->isManager()) {
+            abort(403);
+        }
+
+        $bulan = $request->get('bulan');
+        $tahun = $request->get('tahun');
+
+        $absensiAll = Absensi::with('user')
+            ->whereMonth('tanggal', $bulan)
+            ->whereYear('tanggal', $tahun)
+            ->orderBy('tanggal', 'asc')
+            ->get();
+
+        return Excel::download(new AbsensiExport($absensiAll, $bulan, $tahun), "Laporan_Absensi_{$bulan}_{$tahun}.xlsx");
+    }
+
+    public function exportPdf(Request $request)
+    {
+        if (!auth()->user()->isAdmin() && !auth()->user()->isManager()) {
+            abort(403);
+        }
+
+        $bulan = $request->get('bulan');
+        $tahun = $request->get('tahun');
+
+        $absensiAll = Absensi::with('user')
+            ->whereMonth('tanggal', $bulan)
+            ->whereYear('tanggal', $tahun)
+            ->orderBy('tanggal', 'asc')
+            ->get();
+
+        $pdf = PDF::loadView('absensi.exports.pdf', [
+            'absensiAll' => $absensiAll,
+            'bulan' => $bulan,
+            'tahun' => $tahun,
+        ])->setPaper('a4', 'landscape');
+
+        return $pdf->stream("Laporan_Absensi_{$bulan}_{$tahun}.pdf");
     }
 }

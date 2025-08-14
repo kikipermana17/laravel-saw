@@ -185,8 +185,8 @@
                                 </div>
                                 <div class="card-body">
                                     <div class="table-responsive">
-                                        <table class="table table-bordered table-striped table-hover">
-                                            <thead class="bg-dark text-white">
+                                        <table class="table table-bordered table-striped table-hover text-white">
+                                            <thead class="bg-dark">
                                                 <tr>
                                                     <th class="text-center">Ranking</th>
                                                     <th>Nama Karyawan</th>
@@ -201,7 +201,7 @@
                                             </thead>
                                             <tbody>
                                                 @foreach($hasilSAW as $index => $hasil)
-                                                <tr class="{{ $index < 3 ? 'table-warning' : '' }}">
+                                                <tr class="{{ $index < 3 ? 'table-dark' : '' }}">
                                                     <td class="text-center font-weight-bold">
                                                         @if($index == 0)
                                                             <span class="badge badge-warning">1 <i class="fas fa-crown ml-1"></i></span>

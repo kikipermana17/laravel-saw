@@ -19,7 +19,7 @@ class KinerjaController extends Controller
         $user = User::where('role', 'staf')->where('status_aktif', true)->get();
         $kinerja = Kinerja::with(['user', 'evaluator'])
             ->orderBy('tanggal_evaluasi', 'desc')
-            ->paginate(10);
+            ->get();
 
         return view('kinerja.index', compact('user', 'kinerja'));
     }
