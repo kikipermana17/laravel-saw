@@ -42,7 +42,7 @@ Route::middleware(['auth'])->group(function() {
     Route::delete('/cuti/{pengajuanCuti}', [PengajuanCutiController::class, 'destroy'])->name('cuti.destroy');
     Route::get('/cuti/{pengajuanCuti}/edit', [PengajuanCutiController::class, 'edit'])->name('cuti.edit');
     Route::put('/cuti/{pengajuanCuti}', [PengajuanCutiController::class, 'update'])->name('cuti.update');
-    
+
     // Karyawan routes (admin only)
     Route::group(['middleware'=>'role:admin', 'prefix' => 'admin'],function () {
         // Kriteria routes
@@ -65,7 +65,9 @@ Route::middleware(['auth'])->group(function() {
         Route::get('karyawan/{karyawan}/edit', [KaryawanController::class, 'edit'])->name('karyawan.edit');
         Route::patch('karyawan/{id}/nonaktifkan', [KaryawanController::class, 'nonaktifkan'])->name('karyawan.nonaktifkan');
         Route::patch('karyawan/{id}/aktifkan', [KaryawanController::class, 'aktifkan'])->name('karyawan.aktifkan');
-        Route::patch('/karyawan/{id}/toggle-status', [KaryawanController::class, 'toggleStatus'])->name('karyawan.toggle-status');
+        // Route::patch('/karyawan/{id}/toggle-status', [KaryawanController::class, 'toggleStatus'])->name('karyawan.toggle-status');
+        // Menjadi:
+        Route::patch('karyawan/{idKaryawan}/toggle-status', [KaryawanController::class, 'toggleStatus'])->name('karyawan.toggle-status');
     });
 
     Route::group(['middleware'=>'role:admin,manager', 'prefix' => 'data'],function () {

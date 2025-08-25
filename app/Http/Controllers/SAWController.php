@@ -2,292 +2,233 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use App\Models\Absensi;
 use App\Models\Kinerja;
-use Carbon\Carbon;
-use App\Models\User;
 use App\Models\Kriteria;
-use App\Models\SkorKaryawan;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class SAWController extends Controller
 {
-    public function __construct()
-    {
-        $this->middleware('auth');
-    }
-
     public function index(Request $request)
     {
-        // Default ke bulan dan tahun saat ini
-        $bulan = $request->get('bulan', now()->month);
-        $tahun = $request->get('tahun', now()->year);
-
-        // Validasi input
-        if ($bulan < 1 || $bulan > 12) {
-            $bulan = now()->month;
-        }
-        if ($tahun < 2020 || $tahun > now()->year) {
-            $tahun = now()->year;
-        }
-
-        // Cek apakah user memiliki akses
-        if (!Auth::user()->role == 'admin' || !Auth::user()->role == 'manager') {
+        // Batasi akses jika perlu
+        if (!in_array(Auth::user()->role, ['admin','manager'], true)) {
             abort(403);
         }
 
-        // Ambil semua kriteria
-        $kriteria = Kriteria::all();
-        
-        if ($kriteria->isEmpty()) {
+        $tahun = (int)($request->input('tahun') ?: now()->year);
+        $bulan = (int)($request->input('bulan') ?: now()->month);
+
+        // Periode awal-akhir bulan
+        $awal   = Carbon::create($tahun, $bulan, 1)->startOfDay();
+        $akhir  = Carbon::create($tahun, $bulan, 1)->endOfMonth()->endOfDay();
+
+        // Ambil kriteria
+        $kriterias = Kriteria::orderBy('id')->get();
+        if ($kriterias->isEmpty()) {
             return view('saw.index', [
-                'error' => 'Belum ada kriteria yang didefinisikan. Silakan tambahkan kriteria terlebih dahulu.',
-                'bulan' => $bulan,
-                'tahun' => $tahun
-            ]);
+                'tahun'      => $tahun,
+                'bulan'      => $bulan,
+                'kriterias'  => $kriterias,
+                'karyawans'  => collect(),
+                'raw'        => [],
+                'norm'       => [],
+                'skor'       => [],
+            ])->with('warning', 'Belum ada kriteria.');
         }
 
-        // Validasi total bobot kriteria harus = 1
-        $totalBobot = $kriteria->sum('bobot');
-        if (abs($totalBobot - 1.0) > 0.01) {
-            return view('saw.index', [
-                'error' => "Total bobot kriteria harus sama dengan 1.0. Saat ini total bobot = {$totalBobot}",
-                'bulan' => $bulan,
-                'tahun' => $tahun
-            ]);
+        // Normalisasi bobot -> sum(w) = 1
+        $sumBobot = max(1e-12, (float)$kriterias->sum('bobot'));
+        foreach ($kriterias as $k) {
+            $k->bobot_norm = (float)$k->bobot / $sumBobot;
         }
 
-        // Ambil semua karyawan (staf) yang aktif
-        $karyawan = User::where('role', 'staf')
-            ->where('status_aktif', true)
-            ->get();
+        // Kandidat
+        $karyawans = User::where('role', 'staf')->orderBy('name')->get();
 
-        if ($karyawan->isEmpty()) {
-            return view('saw.index', [
-                'error' => 'Tidak ada karyawan aktif yang ditemukan.',
-                'bulan' => $bulan,
-                'tahun' => $tahun
-            ]);
-        }
+        // Hari kerja (exclude Sabtu/Minggu)
+        $hariKerja = $this->hitungHariKerja($awal, $akhir);
 
-        // Cek apakah semua karyawan sudah memiliki data kinerja untuk bulan tersebut
-        $tanggalEvaluasi = Carbon::create($tahun, $bulan, 30)->format('Y-m-d');
-        $karyawanTanpaKinerja = [];
+        // Ambang keterlambatan dari ENV (opsional)
+        $batasMasuk = env('ATTENDANCE_BATAS_MASUK', '08:00:00'); // jam mulai
+        $toleransi  = (int) env('ATTENDANCE_TOLERANSI_MENIT', 10);
 
-        foreach ($karyawan as $k) {
-            $kinerjaData = Kinerja::where('user_id', $k->id)
-                ->whereDate('tanggal_evaluasi', $tanggalEvaluasi)
-                ->first();
-            
-            if (!$kinerjaData) {
-                $karyawanTanpaKinerja[] = $k->name;
-            }
-        }
+        $batasPlusToleransi = function (string $tanggal) use ($batasMasuk, $toleransi): Carbon {
+            // $tanggal = 'Y-m-d' (karena absensis.tanggal = DATE)
+            $base = Carbon::parse($tanggal . ' ' . $batasMasuk)->timezone(config('app.timezone'));
+            return $base->copy()->addMinutes($toleransi);
+        };
 
-        if (!empty($karyawanTanpaKinerja)) {
-            $namaKaryawan = implode(', ', $karyawanTanpaKinerja);
-            return view('saw.index', [
-                'error' => "Data kinerja dan kerjasama untuk bulan {$bulan}/{$tahun} belum lengkap. Karyawan yang belum dinilai: {$namaKaryawan}",
-                'bulan' => $bulan,
-                'tahun' => $tahun
-            ]);
-        }
+        // Nilai mentah per user-kriteria
+        $raw = []; // [user_id][kriteria_id] = float
 
-        // Proses perhitungan SAW
-        $hasilSAW = $this->hitungSAW($karyawan, $kriteria, $bulan, $tahun);
+        foreach ($karyawans as $kar) {
+            // ========= ABSENSI (kolom `tanggal` = DATE) =========
+            $absensi = Absensi::where('user_id', $kar->id)
+                ->whereBetween('tanggal', [
+                    $awal->toDateString(),   // "Y-m-d"
+                    $akhir->toDateString(),  // "Y-m-d"
+                ])
+                ->get();
 
-        return view('saw.index', compact('hasilSAW', 'bulan', 'tahun', 'kriteria'));
-    }
+            $hadir = (int) $absensi->count();
 
-    private function hitungSAW($karyawan, $kriteria, $bulan, $tahun)
-    {
-        $dataKaryawan = [];
-        $tanggalEvaluasi = Carbon::create($tahun, $bulan, 30)->format('Y-m-d');
+            // Kedisiplinan dari waktu_masuk vs batas+toleransi
+            $tepatCount = 0;
+            foreach ($absensi as $row) {
+                if (!$row->waktu_masuk) continue;
 
-        // Hitung nilai untuk setiap karyawan
-        foreach ($karyawan as $k) {
-            $nilai = [];
-            
-            // 1. Kriteria Kehadiran (dari data absensi)
-            $totalHariKerja = $this->getTotalHariKerja($bulan, $tahun);
-            $jumlahHadir = Absensi::where('user_id', $k->id)
-                ->whereMonth('tanggal', $bulan)
-                ->whereYear('tanggal', $tahun)
-                ->whereIn('status', ['hadir', 'terlambat'])
-                ->count();
-            
-            $nilai['kehadiran'] = $totalHariKerja > 0 ? ($jumlahHadir / $totalHariKerja) * 100 : 0;
+                // --- FIX: paksa ambil bagian tanggal & jam secara aman ---
+                $tgl  = $this->dateString($row->tanggal);       // selalu "Y-m-d"
+                $jam  = $this->timeString($row->waktu_masuk);   // selalu "H:i:s" atau null
+                if (!$jam) continue; // skip jika tak bisa parse jam
 
-            // 2. Kriteria Kedisiplinan (dari status kehadiran)
-            $jumlahTepat = Absensi::where('user_id', $k->id)
-                ->whereMonth('tanggal', $bulan)
-                ->whereYear('tanggal', $tahun)
-                ->where('status', 'hadir')
-                ->count();
-            
-            $nilai['kedisiplinan'] = $jumlahHadir > 0 ? ($jumlahTepat / $jumlahHadir) * 100 : 0;
+                // gabungkan ke "Y-m-d H:i:s" secara tegas
+                $actual = Carbon::createFromFormat('Y-m-d H:i:s', "{$tgl} {$jam}", config('app.timezone'));
 
-            // 3. Kriteria Kinerja (dari data kinerja)
-            $kinerjaData = Kinerja::where('user_id', $k->id)
-                ->whereDate('tanggal_evaluasi', $tanggalEvaluasi)
-                ->first();
-            
-            $nilai['kinerja'] = $kinerjaData ? $kinerjaData->nilai_kinerja : 0;
-
-            // 4. Kriteria Kerjasama (dari data kinerja)
-            $nilai['kerjasama'] = $kinerjaData ? $kinerjaData->nilai_kerjasama : 0;
-
-            $dataKaryawan[] = [
-                'user' => $k,
-                'nilai' => $nilai,
-                'kinerja_data' => $kinerjaData
-            ];
-        }
-
-        // Normalisasi nilai
-        $nilaiTernormalisasi = $this->normalisasiNilai($dataKaryawan, $kriteria);
-
-        // Hitung skor akhir SAW
-        $hasilAkhir = [];
-        foreach ($nilaiTernormalisasi as $data) {
-            $skorAkhir = 0;
-            foreach ($kriteria as $k) {
-                $namaKriteria = strtolower($k->nama);
-                $skorAkhir += $data['nilai_normalisasi'][$namaKriteria] * $k->bobot;
-            }
-
-            $hasilAkhir[] = [
-                'user' => $data['user'],
-                'nilai_asli' => $data['nilai_asli'],
-                'nilai_normalisasi' => $data['nilai_normalisasi'],
-                'skor_akhir' => $skorAkhir,
-                'kinerja_data' => $data['kinerja_data']
-            ];
-        }
-
-        // Urutkan berdasarkan skor tertinggi
-        usort($hasilAkhir, function($a, $b) {
-            return $b['skor_akhir'] <=> $a['skor_akhir'];
-        });
-
-        return $hasilAkhir;
-    }
-
-    private function normalisasiNilai($dataKaryawan, $kriteria)
-    {
-        $nilaiTernormalisasi = [];
-
-        // Cari nilai maksimal dan minimal untuk setiap kriteria
-        $maxMin = [];
-        foreach ($kriteria as $k) {
-            $namaKriteria = strtolower($k->nama);
-            $nilaiKriteria = array_column(array_column($dataKaryawan, 'nilai'), $namaKriteria);
-            $maxMin[$namaKriteria] = [
-                'max' => max($nilaiKriteria),
-                'min' => min($nilaiKriteria)
-            ];
-        }
-
-        // Normalisasi setiap nilai
-        foreach ($dataKaryawan as $data) {
-            $nilaiNormalisasi = [];
-            
-            foreach ($kriteria as $k) {
-                $namaKriteria = strtolower($k->nama);
-                $nilaiAsli = $data['nilai'][$namaKriteria];
-                $max = $maxMin[$namaKriteria]['max'];
-                $min = $maxMin[$namaKriteria]['min'];
-
-                if ($k->type === 'benefit') {
-                    // Untuk kriteria benefit: semakin tinggi semakin baik
-                    $nilaiNormalisasi[$namaKriteria] = $max > 0 ? $nilaiAsli / $max : 0;
-                } else {
-                    // Untuk kriteria cost: semakin rendah semakin baik
-                    $nilaiNormalisasi[$namaKriteria] = $nilaiAsli > 0 ? $min / $nilaiAsli : 0;
+                $cutoff = $batasPlusToleransi($tgl); // cutoff pakai tanggal hari itu + toleransi
+                if ($actual->lte($cutoff)) {
+                    $tepatCount++;
                 }
             }
 
-            $nilaiTernormalisasi[] = [
-                'user' => $data['user'],
-                'nilai_asli' => $data['nilai'],
-                'nilai_normalisasi' => $nilaiNormalisasi,
-                'kinerja_data' => $data['kinerja_data']
-            ];
-        }
+            $kehadiranPersen    = $hariKerja > 0 ? ($hadir / $hariKerja) * 100.0 : 0.0;
+            $kedisiplinanPersen = $hadir > 0 ? ($tepatCount / max(1, $hadir)) * 100.0 : 0.0;
 
-        return $nilaiTernormalisasi;
-    }
+            // ========= KINERJA (opsional) =========
+            $kinerjaRows = Kinerja::where('user_id', $kar->id)
+                ->whereBetween('tanggal_evaluasi', [
+                    $awal->toDateString(),    // asumsi DATE
+                    $akhir->toDateString(),
+                ])
+                ->get();
 
-    private function getTotalHariKerja($bulan, $tahun)
-    {
-        // Hitung total hari kerja dalam bulan (exclude Sabtu dan Minggu)
-        $tanggalAwal = Carbon::create($tahun, $bulan, 1);
-        $tanggalAkhir = $tanggalAwal->copy()->endOfMonth();
-        
-        $totalHariKerja = 0;
-        $current = $tanggalAwal->copy();
-        
-        while ($current->lte($tanggalAkhir)) {
-            // Senin = 1, Sabtu = 6, Minggu = 0
-            if ($current->dayOfWeek !== 0 && $current->dayOfWeek !== 6) {
-                $totalHariKerja++;
+            if ($kinerjaRows->isNotEmpty()) {
+                $kinerjaAvg   = (float) round($kinerjaRows->avg('kinerja') ?? 0, 4);
+                $kerjasamaAvg = (float) round($kinerjaRows->avg('kerjasama') ?? 0, 4);
+                // $etosAvg      = (float) round($kinerjaRows->avg('etos_kerja') ?? 0, 4);
+            } else {
+                $row = Kinerja::where('user_id', $kar->id)
+                    ->whereDate('tanggal_evaluasi', $akhir->toDateString())
+                    ->first();
+                $kinerjaAvg   = $row ? (float)$row->kinerja    : 0.0;
+                $kerjasamaAvg = $row ? (float)$row->kerjasama  : 0.0;
+                // $etosAvg      = $row ? (float)$row->etos_kerja : 0.0;
             }
-            $current->addDay();
+
+            // Mapping kriteria berdasarkan NAMA (tanpa rumus)
+            foreach ($kriterias as $krit) {
+                $nama = strtolower($krit->nama);
+                $val  = 0.0;
+                switch ($nama) {
+                    case 'kehadiran':
+                        $val = $kehadiranPersen;    break;
+                    case 'kedisiplinan':
+                        $val = $kedisiplinanPersen; break;
+                    case 'kinerja':      // opsional
+                        $val = $kinerjaAvg;         break;
+                    case 'kerjasama':    // opsional
+                        $val = $kerjasamaAvg;       break;
+                    // case 'etos_kerja':   // opsional
+                    //     $val = $etosAvg;            break;
+                    default:
+                        $val = 0.0; // kriteria lain yang belum dimapping
+                }
+                $raw[$kar->id][$krit->id] = (float) round($val, 6);
+            }
         }
-        
-        return $totalHariKerja;
+
+        // ========= Normalisasi SAW (benefit/cost) =========
+        $norm = []; // [user_id][kriteria_id] = float
+        foreach ($kriterias as $krit) {
+            $kolom = [];
+            foreach ($karyawans as $kar) {
+                $kolom[] = (float) ($raw[$kar->id][$krit->id] ?? 0.0);
+            }
+            $maxX = count($kolom) ? max($kolom) : 0.0;
+            $minX = count($kolom) ? min($kolom) : 0.0;
+
+            foreach ($karyawans as $kar) {
+                $x = (float) ($raw[$kar->id][$krit->id] ?? 0.0);
+                if ($krit->type === 'benefit') {
+                    $n = $maxX > 0 ? $x / $maxX : 0.0;
+                } else { // cost
+                    if ($x <= 0.0) {
+                        $n = 0.0;
+                    } else {
+                        $n = $minX > 0 ? $minX / $x : (1.0 / (1.0 + $x));
+                    }
+                }
+                $norm[$kar->id][$krit->id] = (float) round($n, 6);
+            }
+        }
+
+        // ========= Agregasi Skor =========
+        $skor = []; // [user_id] => float
+        foreach ($karyawans as $kar) {
+            $s = 0.0;
+            foreach ($kriterias as $krit) {
+                $s += ($norm[$kar->id][$krit->id] ?? 0.0) * (float) $krit->bobot_norm;
+            }
+            $skor[$kar->id] = (float) round($s, 6);
+        }
+        arsort($skor);
+
+        return view('saw.index', compact(
+            'tahun', 'bulan', 'kriterias', 'karyawans', 'raw', 'norm', 'skor'
+        ));
     }
 
-    public function detail(Request $request, $userId)
+    private function hitungHariKerja(Carbon $awal, Carbon $akhir): int
     {
-        if (!Auth::user()->role == 'admin' || !Auth::user()->role == 'manager') {
-            abort(403);
+        $hari = 0; $c = $awal->copy();
+        while ($c->lte($akhir)) {
+            if (!in_array($c->dayOfWeekIso, [6, 7], true)) {
+                $hari++;
+            }
+            $c->addDay();
+        }
+        return $hari;
+    }
+
+    /**
+     * Pastikan output selalu "Y-m-d" meskipun input berupa DATE, DATETIME, atau Carbon.
+     */
+    private function dateString($value): string
+    {
+        if ($value instanceof Carbon) return $value->toDateString();
+        try {
+            return Carbon::parse((string)$value)->toDateString();
+        } catch (\Throwable $e) {
+            // fallback kasar; asumsi sudah Y-m-d
+            return (string)$value;
+        }
+    }
+
+    /**
+     * Kembalikan jam dalam format "H:i:s" dari input yang bisa berupa:
+     * - "HH:MM" / "HH:MM:SS"
+     * - DATETIME "Y-m-d H:i:s"
+     * - Carbon
+     * Return null jika tak bisa di-parse.
+     */
+    private function timeString($value): ?string
+    {
+        if (!$value) return null;
+
+        // Sudah time?
+        if (is_string($value) && preg_match('/^\d{2}:\d{2}(:\d{2})?$/', $value)) {
+            return strlen($value) === 5 ? $value . ':00' : $value;
         }
 
-        $bulan = $request->get('bulan', now()->month);
-        $tahun = $request->get('tahun', now()->year);
-        
-        $karyawan = User::where('id', $userId)
-            ->where('role', 'staf')
-            ->where('status_aktif', true)
-            ->firstOrFail();
-
-        // Ambil data absensi untuk bulan tersebut
-        $absensiData = Absensi::where('user_id', $userId)
-            ->whereMonth('tanggal', $bulan)
-            ->whereYear('tanggal', $tahun)
-            ->orderBy('tanggal')
-            ->get();
-
-        // Ambil data kinerja
-        $tanggalEvaluasi = Carbon::create($tahun, $bulan, 30)->format('Y-m-d');
-        $kinerjaData = Kinerja::where('user_id', $userId)
-            ->whereDate('tanggal_evaluasi', $tanggalEvaluasi)
-            ->with('evaluator')
-            ->first();
-
-        // Hitung statistik
-        $totalHariKerja = $this->getTotalHariKerja($bulan, $tahun);
-        $jumlahHadir = $absensiData->whereIn('status', ['hadir', 'terlambat'])->count();
-        $jumlahTepat = $absensiData->where('status', 'hadir')->count();
-        $jumlahTerlambat = $absensiData->where('status', 'terlambat')->count();
-        $jumlahAlpa = $totalHariKerja - $jumlahHadir;
-
-        $statistik = [
-            'total_hari_kerja' => $totalHariKerja,
-            'jumlah_hadir' => $jumlahHadir,
-            'jumlah_tepat' => $jumlahTepat,
-            'jumlah_terlambat' => $jumlahTerlambat,
-            'jumlah_alpa' => $jumlahAlpa,
-            'persentase_kehadiran' => $totalHariKerja > 0 ? ($jumlahHadir / $totalHariKerja) * 100 : 0,
-            'persentase_kedisiplinan' => $jumlahHadir > 0 ? ($jumlahTepat / $jumlahHadir) * 100 : 0,
-            'persentase_kinerja' => $kinerjaData ? $kinerjaData->nilai_kinerja : 0,
-            'persentase_kerjasama' => $kinerjaData ? $kinerjaData->nilai_kerjasama : 0
-        ];
-
-        return view('saw.show', compact(
-            'karyawan', 'absensiData', 'kinerjaData', 'statistik', 'bulan', 'tahun'
-        ));
+        try {
+            $c = $value instanceof Carbon ? $value : Carbon::parse((string)$value);
+            return $c->format('H:i:s');
+        } catch (\Throwable $e) {
+            return null;
+        }
     }
 }

@@ -1,317 +1,304 @@
 @extends('layouts.app')
 
-@section('title', 'Pemilihan Karyawan Terbaik')
-
 @section('content')
-<div class="container-fluid">
-    <div class="row">
-        <div class="col-12">
-            <div class="card">
-                <div class="card-header">
-                    <h3 class="card-title">
-                        <i class="fas fa-trophy mr-2"></i>
-                        Sistem Pendukung Keputusan - Karyawan Terbaik (Metode SAW)
-                    </h3>
-                </div>
-                <div class="card-body">
-                    <!-- Filter Form -->
-                    <div class="row mb-4">
-                        <div class="col-md-12">
-                            <form method="GET" action="{{ route('saw.index') }}" class="form-inline">
-                                <div class="form-group mr-3">
-                                    <label for="bulan" class="mr-2">Bulan:</label>
-                                    <select name="bulan" id="bulan" class="form-control">
-                                        @for($i = 1; $i <= 12; $i++)
-                                            <option value="{{ $i }}" {{ $bulan == $i ? 'selected' : '' }}>
-                                                {{ DateTime::createFromFormat('!m', $i)->format('F') }}
-                                            </option>
-                                        @endfor
-                                    </select>
-                                </div>
-                                <div class="form-group mr-3">
-                                    <label for="tahun" class="mr-2">Tahun:</label>
-                                    <select name="tahun" id="tahun" class="form-control">
-                                        @for($i = now()->year; $i >= 2020; $i--)
-                                            <option value="{{ $i }}" {{ $tahun == $i ? 'selected' : '' }}>{{ $i }}</option>
-                                        @endfor
-                                    </select>
-                                </div>
-                                <button type="submit" class="btn btn-primary">
-                                    <i class="fas fa-search mr-1"></i> Proses
-                                </button>
-                            </form>
+    <div class="page-inner">
+        <div class="row">
+            <div class="col-md-12">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="d-flex align-items-center">
+                            <h4 class="card-title">Hasil SAW</h4>
+                            <div class="ml-auto">
+                                <a href="{{ url()->current() }}" class="btn btn-sm btn-light">
+                                    <i class="fas fa-sync-alt"></i> Reset
+                                </a>
+                            </div>
                         </div>
                     </div>
+                    <div class="card-body">
 
-                    @if(isset($error))
-                        <div class="alert alert-warning bg-dark text-white">
-                            <i class="fas fa-exclamation-triangle mr-2"></i>
-                            {{ $error }}
-                        </div>
-                    @else
-                        <!-- Informasi Kriteria -->
-                        <div class="row mb-4">
-                            <div class="col-12">
-                                <div class="card card-info">
-                                    <div class="card-header bg-dark text-white">
-                                        <h5 class="card-title mb-0">
-                                            <i class="fas fa-info-circle mr-2"></i>
-                                            Informasi Kriteria
-                                        </h5>
-                                    </div>
-                                    <div class="card-body bg-dark text-white">
-                                        <div class="row">
-                                            @foreach($kriteria as $k)
-                                            <div class="col-md-3 col-sm-6">
-                                                <div class="small-box {{ $k->type === 'benefit' ? 'bg-dark' : 'bg-warning' }}">
-                                                    <div class="inner text-center">
-                                                        <h4>{{ number_format($k->bobot * 100, 1) }}%</h4>
-                                                        <p>{{ ucfirst($k->nama) }}</p>
-                                                        <small class="text-xs">
-                                                            ({{ $k->type === 'benefit' ? 'Benefit' : 'Cost' }})
-                                                        </small>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            @endforeach
-                                        </div>
-                                        <div class="text-muted small mt-2">
-                                            <strong>Keterangan:</strong><br>
-                                            • <strong>Kehadiran:</strong> Persentase kehadiran dari total hari kerja<br>
-                                            • <strong>Kedisiplinan:</strong> Persentase ketepatan waktu dari total kehadiran<br>
-                                            • <strong>Kinerja:</strong> Nilai kinerja yang diberikan manager (1-100)<br>
-                                            • <strong>Kerjasama:</strong> Nilai kerjasama yang diberikan manager (1-100)
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                        {{-- Filter Periode --}}
+                        <form method="GET" class="form-row mb-4">
+                            @php
+                                $bulanList = [
+                                    1 => 'Januari',
+                                    2 => 'Februari',
+                                    3 => 'Maret',
+                                    4 => 'April',
+                                    5 => 'Mei',
+                                    6 => 'Juni',
+                                    7 => 'Juli',
+                                    8 => 'Agustus',
+                                    9 => 'September',
+                                    10 => 'Oktober',
+                                    11 => 'November',
+                                    12 => 'Desember',
+                                ];
+                                $bulanNow = (int) ($bulan ?? now()->month);
+                                $tahunNow = (int) ($tahun ?? now()->year);
+                                $tahunRange = range(now()->year - 3, now()->year + 1);
+                            @endphp
 
-                        @if(isset($hasilSAW) && count($hasilSAW) > 0)
-                            <!-- Hasil Ranking -->
-                            <div class="row mb-4">
-                                <div class="col-12">
-                                    <h4 class="text-center mb-3">
-                                        <i class="fas fa-chart-bar mr-2"></i>
-                                        Hasil Ranking Karyawan Terbaik - 
-                                        {{ DateTime::createFromFormat('!m', $bulan)->format('F') }} {{ $tahun }}
-                                    </h4>
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label for="bulan">Bulan</label>
+                                    <select name="bulan" class="form-control">
+                                        @foreach ($bulanList as $num => $label)
+                                            <option value="{{ $num }}" @selected($bulanNow === $num)>
+                                                {{ $label }}</option>
+                                        @endforeach
+                                    </select>
                                 </div>
                             </div>
 
-                            <!-- Top 3 Karyawan -->
-                            <div class="row mb-4">
-                                @foreach(array_slice($hasilSAW, 0, 3) as $index => $hasil)
-                                <div class="col-md-4">
-                                    <div class="card {{ $index == 0 ? 'border-warning' : ($index == 1 ? 'border-info' : 'border-success') }}">
-                                        <div class="card-header text-center {{ $index == 0 ? 'bg-dark' : ($index == 1 ? 'bg-dark' : 'bg-dark') }}">
-                                            <h5 class="mb-0">
-                                                @if($index == 0)
-                                                    <i class="fas fa-crown"></i> Juara 1
-                                                @elseif($index == 1)
-                                                    <i class="fas fa-medal"></i> Juara 2
-                                                @else
-                                                    <i class="fas fa-award"></i> Juara 3
-                                                @endif
-                                            </h5>
-                                        </div>
-                                        <div class="card-body text-center">
-                                            <div class="user-profile mb-3">
-                                                <div class="avatar mb-2">
-                                                    <i class="fas fa-user-circle fa-4x text-secondary"></i>
-                                                </div>
-                                                <h5 class="mb-1">{{ $hasil['user']->name }}</h5>
-                                                <p class="text-muted small mb-2">
-                                                    {{ $hasil['user']->jabatan }} - {{ $hasil['user']->departemen }}
-                                                </p>
-                                            </div>
-                                            
-                                            <div class="score-display mb-3">
-                                                <div class="score-circle mx-auto" style="width: 80px; height: 80px; border-radius: 50%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); display: flex; align-items: center; justify-content: center;">
-                                                    <span class="text-white font-weight-bold" style="font-size: 1.1rem;">
-                                                        {{ number_format($hasil['skor_akhir'], 3) }}
-                                                    </span>
-                                                </div>
-                                            </div>
-
-                                            <div class="performance-summary">
-                                                <div class="row text-center small">
-                                                    <div class="col-6">
-                                                        <div class="border-right">
-                                                            <strong>{{ number_format($hasil['nilai_asli']['kehadiran'], 1) }}%</strong><br>
-                                                            <span class="text-muted">Kehadiran</span>
-                                                        </div>
-                                                    </div>
-                                                    <div class="col-6">
-                                                        <div class="border-left">
-                                                        <strong>{{ number_format($hasil['nilai_asli']['kedisiplinan'], 1) }}%</strong><br>
-                                                        <span class="text-muted">Disiplin</span>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                                <div class="row text-center small mt-2">
-                                                    <div class="col-6">
-                                                        <div class="border-right">
-                                                            <strong>{{ $hasil['nilai_asli']['kinerja'] }}</strong><br>
-                                                            <span class="text-muted">Kinerja</span>
-                                                        </div>
-                                                    </div>
-                                                    <div class="col-6">
-                                                        <div class="border-left">
-                                                        <strong>{{ $hasil['nilai_asli']['kerjasama'] }}</strong><br>
-                                                        <span class="text-muted">Kerjasama</span>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </div>
-
-                                            <a href="{{ route('saw.show', ['userId' => $hasil['user']->id, 'bulan' => $bulan, 'tahun' => $tahun]) }}" 
-                                               class="btn btn-sm btn-outline-primary mt-3">
-                                                <i class="fas fa-eye mr-1"></i> Lihat Detail
-                                            </a>
-                                        </div>
-                                    </div>
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label for="tahun">Tahun</label>
+                                    <select name="tahun" class="form-control">
+                                        @foreach ($tahunRange as $th)
+                                            <option value="{{ $th }}" @selected($tahunNow === $th)>
+                                                {{ $th }}</option>
+                                        @endforeach
+                                    </select>
                                 </div>
-                                @endforeach
                             </div>
 
-                            <!-- Tabel Lengkap -->
-                            <div class="card">
-                                <div class="card-header">
-                                    <h5 class="card-title mb-0">
-                                        <i class="fas fa-table mr-2"></i>
-                                        Tabel Lengkap Hasil Perhitungan SAW
-                                    </h5>
+                            <div class="col-md-3 d-flex align-items-end">
+                                <div class="form-group">
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-filter"></i> Terapkan
+                                    </button>
                                 </div>
-                                <div class="card-body">
-                                    <div class="table-responsive">
-                                        <table class="table table-bordered table-striped table-hover text-white">
-                                            <thead class="bg-dark">
+                            </div>
+                        </form>
+
+                        {{-- Alerts --}}
+                        @if (session('warning'))
+                            <div class="alert alert-warning">{{ session('warning') }}</div>
+                        @endif
+                        @if (session('success'))
+                            <div class="alert alert-success">{{ session('success') }}</div>
+                        @endif
+                        @if (session('error'))
+                            <div class="alert alert-danger">{{ session('error') }}</div>
+                        @endif
+
+                        {{-- Guard minimal data --}}
+                        @if ($kriterias->isEmpty())
+                            <div class="alert alert-info">Belum ada kriteria. Tambahkan dulu di menu
+                                <strong>Kriteria</strong>.</div>
+                        @elseif ($karyawans->isEmpty())
+                            <div class="alert alert-info">Belum ada staf untuk periode ini.</div>
+                        @else
+                            {{-- Ringkasan Bobot Kriteria --}}
+                            <div class="mb-4">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <h4>Bobot Kriteria</h4>
+                                    @php $totalBobot = (float) $kriterias->sum('bobot'); @endphp
+                                    <span
+                                        class="badge {{ abs($totalBobot - 1.0) <= 1e-6 ? 'badge-success' : 'badge-warning' }}">
+                                        Total bobot: {{ number_format($totalBobot * 100, 2) }}%
+                                    </span>
+                                </div>
+
+                                <div class="table-responsive">
+                                    <table class="table table-bordered table-sm">
+                                        <thead>
+                                            <tr>
+                                                <th style="width:40px">#</th>
+                                                <th>Nama</th>
+                                                <th>Tipe</th>
+                                                <th class="text-end">Bobot (DB)</th>
+                                                <th class="text-end">Bobot (DB %)</th>
+                                                <th class="text-end">Bobot Normalisasi</th>
+                                                <th class="text-end">Bobot Normalisasi (%)</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach ($kriterias as $i => $k)
+                                                @php
+                                                    $sum = max(1e-12, (float) $kriterias->sum('bobot'));
+                                                    $bNorm = isset($k->bobot_norm)
+                                                        ? (float) $k->bobot_norm
+                                                        : (float) $k->bobot / $sum;
+                                                @endphp
                                                 <tr>
-                                                    <th class="text-center">Ranking</th>
-                                                    <th>Nama Karyawan</th>
-                                                    <th>Jabatan</th>
-                                                    <th class="text-center">Kehadiran (%)</th>
-                                                    <th class="text-center">Kedisiplinan (%)</th>
-                                                    <th class="text-center">Kinerja</th>
-                                                    <th class="text-center">Kerjasama</th>
-                                                    <th class="text-center">Skor SAW</th>
-                                                    <th class="text-center">Aksi</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                @foreach($hasilSAW as $index => $hasil)
-                                                <tr class="{{ $index < 3 ? 'table-dark' : '' }}">
-                                                    <td class="text-center font-weight-bold">
-                                                        @if($index == 0)
-                                                            <span class="badge badge-warning">1 <i class="fas fa-crown ml-1"></i></span>
-                                                        @elseif($index == 1)
-                                                            <span class="badge badge-info">2 <i class="fas fa-medal ml-1"></i></span>
-                                                        @elseif($index == 2)
-                                                            <span class="badge badge-success">3 <i class="fas fa-award ml-1"></i></span>
+                                                    <td>{{ $i + 1 }}</td>
+                                                    <td>{{ ucfirst($k->nama) }}</td>
+                                                    <td>
+                                                        @if (strtolower($k->type) === 'benefit')
+                                                            <span class="badge badge-success">Benefit</span>
                                                         @else
-                                                            <span class="badge badge-secondary">{{ $index + 1 }}</span>
+                                                            <span class="badge badge-danger">Cost</span>
                                                         @endif
                                                     </td>
-                                                    <td>
-                                                        <strong>{{ $hasil['user']->name }}</strong><br>
-                                                        <small class="text-muted">NIP: {{ $hasil['user']->nip }}</small>
-                                                    </td>
-                                                    <td>
-                                                        {{ $hasil['user']->jabatan }}<br>
-                                                        <small class="text-muted">{{ $hasil['user']->departemen }}</small>
-                                                    </td>
-                                                    <td class="text-center">
-                                                        <span class="badge badge-{{ $hasil['nilai_asli']['kehadiran'] >= 80 ? 'success' : ($hasil['nilai_asli']['kehadiran'] >= 60 ? 'warning' : 'danger') }}">
-                                                            {{ number_format($hasil['nilai_asli']['kehadiran'], 1) }}%
-                                                        </span>
-                                                        <br><small class="text-muted">({{ number_format($hasil['nilai_normalisasi']['kehadiran'], 3) }})</small>
-                                                    </td>
-                                                    <td class="text-center">
-                                                        <span class="badge badge-{{ $hasil['nilai_asli']['kedisiplinan'] >= 80 ? 'success' : ($hasil['nilai_asli']['kedisiplinan'] >= 60 ? 'warning' : 'danger') }}">
-                                                            {{ number_format($hasil['nilai_asli']['kedisiplinan'], 1) }}%
-                                                        </span>
-                                                        <br><small class="text-muted">({{ number_format($hasil['nilai_normalisasi']['kedisiplinan'], 3) }})</small>
-                                                    </td>
-                                                    <td class="text-center">
-                                                        <span class="badge badge-{{ $hasil['nilai_asli']['kinerja'] >= 80 ? 'success' : ($hasil['nilai_asli']['kinerja'] >= 60 ? 'warning' : 'danger') }}">
-                                                            {{ $hasil['nilai_asli']['kinerja'] }}
-                                                        </span>
-                                                        <br><small class="text-muted">({{ number_format($hasil['nilai_normalisasi']['kinerja'], 3) }})</small>
-                                                    </td>
-                                                    <td class="text-center">
-                                                        <span class="badge badge-{{ $hasil['nilai_asli']['kerjasama'] >= 80 ? 'success' : ($hasil['nilai_asli']['kerjasama'] >= 60 ? 'warning' : 'danger') }}">
-                                                            {{ $hasil['nilai_asli']['kerjasama'] }}
-                                                        </span>
-                                                        <br><small class="text-muted">({{ number_format($hasil['nilai_normalisasi']['kerjasama'], 3) }})</small>
-                                                    </td>
-                                                    <td class="text-center">
-                                                        <strong class="text-primary" style="font-size: 1.1rem;">
-                                                            {{ number_format($hasil['skor_akhir'], 3) }}
-                                                        </strong>
-                                                    </td>
-                                                    <td class="text-center">
-                                                        <a href="{{ route('saw.show', ['userId' => $hasil['user']->id, 'bulan' => $bulan, 'tahun' => $tahun]) }}" 
-                                                           class="btn btn-sm btn-outline-info">
-                                                            <i class="fas fa-eye"></i>
-                                                        </a>
-                                                    </td>
+                                                    <td class="text-end">{{ number_format($k->bobot, 4) }}</td>
+                                                    <td class="text-end">{{ number_format($k->bobot * 100, 2) }}</td>
+                                                    <td class="text-end">{{ number_format($bNorm, 4) }}</td>
+                                                    <td class="text-end">{{ number_format($bNorm * 100, 2) }}</td>
                                                 </tr>
-                                                @endforeach
-                                            </tbody>
-                                        </table>
-                                    </div>
+                                            @endforeach
+                                        </tbody>
+                                    </table>
                                 </div>
                             </div>
 
-                            <!-- Penjelasan Metode SAW -->
-                            <div class="card mt-4">
-                                <div class="card-header">
-                                    <h5 class="card-title mb-0">
-                                        <i class="fas fa-calculator mr-2"></i>
-                                        Penjelasan Metode SAW (Simple Additive Weighting)
-                                    </h5>
-                                </div>
-                                <div class="card-body">
-                                     <p>
-                                        Metode <strong>Simple Additive Weighting (SAW)</strong> merupakan salah satu metode dalam Sistem Pendukung Keputusan yang digunakan untuk mencari alternatif terbaik dari sejumlah alternatif berdasarkan kriteria tertentu.
-                                    </p>
-                                    <p><strong>Langkah-langkah yang dilakukan:</strong></p>
-                                    <ol>
-                                        <li>Menentukan kriteria yang digunakan (Kehadiran, Kedisiplinan, Kinerja, Kerjasama).</li>
-                                        <li>Menentukan jenis kriteria (Benefit atau Cost) dan bobot setiap kriteria.</li>
-                                        <li>Mengumpulkan data nilai untuk setiap karyawan berdasarkan kriteria.</li>
-                                        <li>Melakukan normalisasi nilai:
-                                            <ul>
-                                                <li>Jika kriteria adalah <strong>benefit</strong>: nilai / nilai maksimal</li>
-                                                <li>Jika kriteria adalah <strong>cost</strong>: nilai minimal / nilai</li>
-                                            </ul>
-                                        </li>
-                                        <li>Menghitung skor akhir:
-                                            <ul>
-                                                <li>Skor = Σ (nilai normalisasi × bobot)</li>
-                                            </ul>
-                                        </li>
-                                        <li>Mengurutkan skor untuk menentukan peringkat terbaik.</li>
-                                    </ol>
-                                    <p>
-                                        Semakin tinggi skor akhir, maka semakin baik performa karyawan secara keseluruhan untuk periode tersebut.
-                                    </p>
-                                    <p>
-                                        Data perhitungan diambil dari absensi harian dan penilaian yang diberikan oleh atasan pada akhir bulan.
-                                    </p>
+                            {{-- Nilai Mentah --}}
+                            <div class="mb-4">
+                                <h4 class="mb-3">Nilai Mentah</h4>
+                                <div class="table-responsive">
+                                    <table class="table table-bordered table-sm">
+                                        <thead>
+                                            <tr>
+                                                <th>Staf</th>
+                                                @foreach ($kriterias as $k)
+                                                    <th class="text-end">{{ ucfirst($k->nama) }}</th>
+                                                @endforeach
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach ($karyawans as $u)
+                                                <tr>
+                                                    <td>{{ $u->name }}</td>
+                                                    @foreach ($kriterias as $k)
+                                                        <td class="text-end">
+                                                            {{ number_format($raw[$u->id][$k->id] ?? 0, 4) }}</td>
+                                                    @endforeach
+                                                </tr>
+                                            @endforeach
+                                        </tbody>
+                                    </table>
                                 </div>
                             </div>
-                        @else
-                            <div class="alert alert-info">
-                                <i class="fas fa-info-circle mr-2"></i>
-                                Belum ada data yang bisa ditampilkan untuk periode ini.
+
+                            {{-- Nilai Ternormalisasi --}}
+                            <div class="mb-4">
+                                <h4 class="mb-3">Nilai Ternormalisasi</h4>
+                                <div class="table-responsive">
+                                    <table class="table table-bordered table-sm">
+                                        <thead>
+                                            <tr>
+                                                <th>Staf</th>
+                                                @foreach ($kriterias as $k)
+                                                    <th class="text-end">{{ ucfirst($k->nama) }}</th>
+                                                @endforeach
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach ($karyawans as $u)
+                                                <tr>
+                                                    <td>{{ $u->name }}</td>
+                                                    @foreach ($kriterias as $k)
+                                                        <td class="text-end">
+                                                            {{ number_format($norm[$u->id][$k->id] ?? 0, 4) }}</td>
+                                                    @endforeach
+                                                </tr>
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            {{-- Peringkat Akhir --}}
+                            <div>
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <h4>Peringkat Akhir</h4>
+                                    <span class="text-muted small">Periode:
+                                        {{ str_pad($bulanNow, 2, '0', STR_PAD_LEFT) }}/{{ $tahunNow }}</span>
+                                </div>
+
+                                <div class="table-responsive">
+                                    <table class="table table-bordered">
+                                        <thead>
+                                            <tr>
+                                                <th style="width:120px">Peringkat</th>
+                                                <th>Staf</th>
+                                                <th class="text-end">Skor</th>
+                                                <th style="width:220px">Progress</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @php
+                                                $rank = 1;
+                                                $maxSkor = count($skor) ? max($skor) : 0;
+                                            @endphp
+                                            @foreach ($skor as $uid => $s)
+                                                @php $user = $karyawans->firstWhere('id', $uid); @endphp
+                                                <tr>
+                                                    <td>
+                                                        <span
+                                                            class="ranking-badge ranking-{{ $rank <= 3 ? $rank : 'other' }}">
+                                                            {{ $rank++ }}
+                                                        </span>
+                                                    </td>
+                                                    <td>{{ $user?->name }}</td>
+                                                    <td class="text-end">{{ number_format($s, 6) }}</td>
+                                                    <td>
+                                                        @php $pct = $maxSkor > 0 ? ($s / $maxSkor) * 100 : 0; @endphp
+                                                        <div class="progress" style="height: 10px;">
+                                                            <div class="progress-bar" role="progressbar"
+                                                                style="width: {{ $pct }}%;"
+                                                                aria-valuenow="{{ $pct }}" aria-valuemin="0"
+                                                                aria-valuemax="100">
+                                                            </div>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            @endforeach
+                                            @if (empty($skor))
+                                                <tr>
+                                                    <td colspan="4" class="text-center text-muted">Belum ada skor</td>
+                                                </tr>
+                                            @endif
+                                        </tbody>
+                                    </table>
+                                </div>
                             </div>
                         @endif
-                    @endif
+                    </div>
                 </div>
             </div>
         </div>
     </div>
-</div>
+
+    <style>
+        .ranking-badge {
+            width: 30px;
+            height: 30px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            font-weight: bold;
+        }
+
+        .ranking-1 {
+            background-color: #FFD700;
+            color: #000;
+        }
+
+        .ranking-2 {
+            background-color: #C0C0C0;
+            color: #000;
+        }
+
+        .ranking-3 {
+            background-color: #CD7F32;
+            color: #000;
+        }
+
+        .ranking-other {
+            background-color: #f8f9fa;
+            color: #000;
+        }
+    </style>
 @endsection
+
+@push('scripts')
+    <script>
+        $(document).ready(function() {
+            // Inisialisasi tooltip
+            $('[data-toggle="tooltip"]').tooltip();
+        });
+    </script>
+@endpush

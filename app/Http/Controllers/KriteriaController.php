@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreKriteriaRequest;
+use App\Http\Requests\UpdateKriteriaRequest;
 use App\Models\Kriteria;
 use Illuminate\Http\Request;
 
@@ -9,27 +11,26 @@ class KriteriaController extends Controller
 {
     public function index()
     {
-        $kriteria = Kriteria::all();
-        return view('kriteria.index', compact('kriteria'));
+        $kriteria = Kriteria::orderBy('id')->get();
+        $total    = (float)$kriteria->sum('bobot');
+
+        return view('kriteria.index', compact('kriteria','total'));
     }
 
     public function create()
     {
-        return view('kriteria.create');
+        $total = (float) Kriteria::sum('bobot');
+        if ($total >= 1.0 - 1e-9) {
+            return redirect()->route('kriteria.index')
+                ->with('error', 'Total bobot sudah 1.0 (100%). Ubah bobot kriteria yang sudah ada terlebih dahulu sebelum menambah kriteria baru.');
+        }
+        return view('kriteria.create', compact('total'));
     }
 
-    public function store(Request $request)
+    public function store(StoreKriteriaRequest $request)
     {
-        $request->validate([
-            'nama' => 'required|string|max:255',
-            'bobot' => 'required|numeric|min:0.01|max:1',
-            'type' => 'required|in:benefit,cost',
-        ]);
-
-        Kriteria::create($request->all());
-
-        return redirect()->route('kriteria.index')
-            ->with('success', 'Kriteria berhasil ditambahkan');
+        Kriteria::create($request->only('nama','bobot','type'));
+        return redirect()->route('kriteria.index')->with('success','Kriteria berhasil ditambahkan.');
     }
 
     public function show(Kriteria $kriteria)
@@ -39,21 +40,14 @@ class KriteriaController extends Controller
 
     public function edit(Kriteria $kriteria)
     {
-        return view('kriteria.edit', compact('kriteria'));
+        $totalTanpaIni = (float) Kriteria::where('id','!=',$kriteria->id)->sum('bobot');
+        return view('kriteria.edit', compact('kriteria','totalTanpaIni'));
     }
 
-    public function update(Request $request, Kriteria $kriteria)
+    public function update(UpdateKriteriaRequest $request, Kriteria $kriteria)
     {
-        $request->validate([
-            'nama' => 'required|string|max:255',
-            'bobot' => 'required|numeric|min:0.01|max:1',
-            'type' => 'required|in:benefit,cost',
-        ]);
-
-        $kriteria->update($request->all());
-
-        return redirect()->route('kriteria.index')
-            ->with('success', 'Kriteria berhasil diperbarui');
+        $kriteria->update($request->only('nama','bobot','type'));
+        return redirect()->route('kriteria.index')->with('success','Kriteria berhasil diperbarui.');
     }
 
     public function destroy(Kriteria $kriteria)

@@ -66,7 +66,7 @@
                                             </td>
                                             <td>{{ $karyawan->jabatan ?? '-' }}</td>
                                             <td>
-                                                @can('update', $karyawan)
+                                                @if (auth()->user()->isAdmin())
                                                     <label class="switch">
                                                         <input type="checkbox" class="toggle-status"
                                                             data-id="{{ $karyawan->id }}"
@@ -78,7 +78,7 @@
                                                         class="badge {{ $karyawan->status_aktif ? 'badge-success' : 'badge-secondary' }}">
                                                         {{ $karyawan->status_aktif ? 'Aktif' : 'Nonaktif' }}
                                                     </span>
-                                                @endcan
+                                                @endif
                                             </td>
                                             <td>
                                                 <div class="btn-group" role="group">
@@ -236,9 +236,11 @@
                 $(document).on('change', '.toggle-status', function() {
                     const userId = $(this).data('id');
                     const isChecked = $(this).is(':checked');
+                    const $this = $(this);
 
+                    // Gunakan route name yang benar
                     $.ajax({
-                        url: '/karyawan/' + userId + '/toggle-status',
+                        url: "{{ route('karyawan.toggle-status', '') }}/" + userId,
                         type: 'PATCH',
                         data: {
                             _token: '{{ csrf_token() }}',
@@ -246,10 +248,11 @@
                         success: function(response) {
                             toastr.success('Status karyawan diubah menjadi: ' + response.status);
                         },
-                        error: function() {
-                            toastr.error('Gagal mengubah status karyawan.');
-                            // rollback toggle
-                            $(this).prop('checked', !isChecked);
+                        error: function(xhr) {
+                            toastr.error('Gagal mengubah status karyawan: ' + (xhr.responseJSON?.message ||
+                                'Terjadi kesalahan'));
+                            // Rollback toggle
+                            $this.prop('checked', !isChecked);
                         }
                     });
                 });

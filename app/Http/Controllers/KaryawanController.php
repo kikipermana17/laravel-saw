@@ -41,7 +41,7 @@ class KaryawanController extends Controller
     public function store(Request $request)
     {
         $this->authorize('create', User::class);
-        
+
         $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users',
@@ -61,7 +61,7 @@ class KaryawanController extends Controller
 
         // Daftarkan wajah ke Luxand
         $hasilDaftar = $this->luxandService->daftarkanWajah($request->name, $fullPath);
-        
+
         if (!$hasilDaftar || !isset($hasilDaftar['uuid'])) {
             Storage::delete($pathFoto);
             return redirect()->back()->withErrors([
@@ -89,7 +89,7 @@ class KaryawanController extends Controller
     {
         // $karyawan = User::findOrFail($id);
         // $this->authorize('view', $karyawan);
-        
+
         // return view('karyawan.show', compact('karyawan'));
 
         // Only admin can view employee details
@@ -117,7 +117,7 @@ class KaryawanController extends Controller
     {
         $karyawan = User::findOrFail($id);
         $this->authorize('update', $karyawan);
-        
+
         return view('karyawan.edit', compact('karyawan'));
     }
 
@@ -125,7 +125,7 @@ class KaryawanController extends Controller
     {
         $karyawan = User::findOrFail($id);
         $this->authorize('update', $karyawan);
-        
+
         $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email,' . $id,
@@ -165,7 +165,7 @@ class KaryawanController extends Controller
 
             // Daftarkan wajah baru
             $hasilDaftar = $this->luxandService->daftarkanWajah($request->name, $fullPath);
-            
+
             if ($hasilDaftar && isset($hasilDaftar['uuid'])) {
                 $dataUpdate['luxand_uuid'] = $hasilDaftar['uuid'];
             } else {
@@ -191,7 +191,7 @@ class KaryawanController extends Controller
     {
         $karyawan = User::findOrFail($id);
         $this->authorize('delete', $karyawan);
-        
+
         // Hapus wajah dari Luxand
         if ($karyawan->luxand_uuid) {
             $this->luxandService->hapusWajah($karyawan->luxand_uuid);
@@ -207,7 +207,7 @@ class KaryawanController extends Controller
     {
         $karyawan = User::findOrFail($id);
         $this->authorize('update', $karyawan);
-        
+
         $karyawan->update(['status_aktif' => false]);
 
         return redirect()->back()
@@ -218,7 +218,7 @@ class KaryawanController extends Controller
     {
         $karyawan = User::findOrFail($id);
         $this->authorize('update', $karyawan);
-        
+
         $karyawan->update(['status_aktif' => true]);
 
         return redirect()->back()
@@ -228,7 +228,14 @@ class KaryawanController extends Controller
     public function toggleStatus($id)
     {
         $karyawan = User::findOrFail($id);
-        $this->authorize('update', $karyawan);
+
+        // Hanya admin yang bisa mengubah status
+        if (!Auth::user()->isAdmin()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Unauthorized action.'
+            ], 403);
+        }
 
         $karyawan->status_aktif = !$karyawan->status_aktif;
         $karyawan->save();
