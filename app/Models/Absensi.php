@@ -18,7 +18,7 @@ class Absensi extends Model
         'keterangan',
         'foto_masuk',
         'foto_keluar',
-    ];
+        ];
 
     protected $casts = [
         'waktu_masuk' => 'datetime:H:i:s',
@@ -34,10 +34,10 @@ class Absensi extends Model
     public function isTerlambat()
     {
         if (!$this->waktu_masuk) return false;
-        
+
         $batasWaktu = Carbon::createFromTime(8, 0, 0); // 08:00
         $waktuMasuk = Carbon::parse($this->waktu_masuk);
-        
+
         return $waktuMasuk->gt($batasWaktu);
     }
 }

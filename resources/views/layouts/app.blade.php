@@ -17,15 +17,16 @@
 					@yield('content')
 				</div>
 			</div>
-			<footer class="footer">
+			{{-- <footer class="footer">
 				<div class="container-fluid">
 					<div class="copyright ml-auto">
 						2018, made with <i class="fa fa-heart heart text-danger"></i> by <a href="https://www.themekita.com">ThemeKita</a>
-					</div>				
+					</div>
 				</div>
-			</footer>
+			</footer> --}}
+            @include('layouts.app.footer')
 		</div>
-		
+
 		<!-- Custom template | don't include it in your project! -->
         {{-- @include('layouts.app.setting') --}}
 		<!-- End Custom template -->

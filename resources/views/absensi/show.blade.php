@@ -1,105 +1,80 @@
 @extends('layouts.app')
 
-@section('title', 'Detail Absensi')
-
-@section('halaman', 'Detail Absensi')
-
 @section('content')
-<div class="container-fluid">
-    <div class="row">
-        <div class="col-md-12 mx-auto">
-            <div class="card">
-                <div class="card-header">
-                    <h3 class="card-title">Detail Absensi</h3>
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <div class="d-flex align-items-center">
+                    <h4 class="card-title">Detail Absensi</h4>
+                    <a href="{{ route('absensi.index') }}" class="btn btn-primary btn-round ml-auto">
+                        <i class="fas fa-arrow-left"></i> Kembali
+                    </a>
                 </div>
-                <div class="card-body">
-                    <div class="row">
-                        <div class="col-md-6">
-                            <table class="table table-bordered">
-                                <tr>
-                                    <th width="40%">Nama Karyawan</th>
-                                    <td>{{ $absensi->user->name }}</td>
-                                </tr>
-                                <tr>
-                                    <th>NIP</th>
-                                    <td>{{ $absensi->user->nip }}</td>
-                                </tr>
-                                <tr>
-                                    <th>Jabatan</th>
-                                    <td>{{ $absensi->user->jabatan ?? '-' }}</td>
-                                </tr>
-                                <tr>
-                                    <th>Departemen</th>
-                                    <td>{{ $absensi->user->departemen ?? '-' }}</td>
-                                </tr>
-                                <tr>
-                                    <th>Tanggal</th>
-                                    <td>{{ $absensi->tanggal->format('d/m/Y') }}</td>
-                                </tr>
-                                <tr>
-                                    <th>Waktu Masuk</th>
-                                    <td>
-                                        @if($absensi->waktu_masuk)
-                                            {{ $absensi->waktu_masuk->format('H:i:s') }}
-                                            @if($absensi->isTerlambat())
-                                                <span class="badge badge-warning ml-2">Terlambat</span>
-                                            @endif
-                                        @else
-                                            <span class="text-muted">Belum absen masuk</span>
-                                        @endif
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <th>Waktu Keluar</th>
-                                    <td>
-                                        @if($absensi->waktu_keluar)
-                                            {{ $absensi->waktu_keluar->format('H:i:s') }}
-                                        @else
-                                            <span class="text-muted">Belum absen keluar</span>
-                                        @endif
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <th>Status</th>
-                                    <td>
-                                        <span class="badge badge-{{ $absensi->status == 'hadir' ? 'success' : ($absensi->status == 'terlambat' ? 'warning' : 'danger') }}">
-                                            {{ ucfirst($absensi->status) }}
-                                        </span>
-                                    </td>
-                                </tr>
-                                @if($absensi->keterangan)
-                                <tr>
-                                    <th>Keterangan</th>
-                                    <td>{{ $absensi->keterangan }}</td>
-                                </tr>
-                                @endif
-                            </table>
-                        </div>
-                        <div class="col-md-6">
-                            @if($absensi->foto_masuk)
-                            <div class="mb-4">
-                                <h5>Foto Masuk</h5>
-                                <img src="{{ asset('storage/absensi/' . $absensi->foto_masuk) }}" 
-                                     alt="Foto Masuk" class="img-thumbnail" style="max-width: 300px;">
-                            </div>
-                            @endif
-
-                            @if($absensi->foto_keluar)
-                            <div>
-                                <h5>Foto Keluar</h5>
-                                <img src="{{ asset('storage/absensi/' . $absensi->foto_keluar) }}" 
-                                     alt="Foto Keluar" class="img-thumbnail" style="max-width: 300px;">
-                            </div>
-                            @endif
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label>Nama Karyawan</label>
+                            <input type="text" class="form-control" value="{{ $absensi->user->name }}" readonly>
                         </div>
                     </div>
-
-                    <div class="mt-4">
-                        <a href="{{ route('absensi.index') }}" class="btn btn-secondary">
-                            <i class="fas fa-arrow-left"></i> Kembali
-                        </a>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label>Tanggal</label>
+                            <input type="text" class="form-control" value="{{ $absensi->tanggal->format('d/m/Y') }}" readonly>
+                        </div>
                     </div>
                 </div>
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label>Waktu Masuk</label>
+                            <input type="text" class="form-control" value="{{ $absensi->waktu_masuk ? \Carbon\Carbon::parse($absensi->waktu_masuk)->format('H:i:s') : '-' }}" readonly>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label>Waktu Keluar</label>
+                            <input type="text" class="form-control" value="{{ $absensi->waktu_keluar ? \Carbon\Carbon::parse($absensi->waktu_keluar)->format('H:i:s') : '-' }}" readonly>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label>Status</label>
+                            <input type="text" class="form-control" value="{{ ucfirst($absensi->status) }}" readonly>
+                        </div>
+                    </div>
+                </div>
+
+                @if($absensi->foto_masuk || $absensi->foto_keluar)
+                <div class="row">
+                    <div class="col-md-12">
+                        <h5>Foto Absensi</h5>
+                    </div>
+                    @if($absensi->foto_masuk)
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label>Foto Masuk</label>
+                            <img src="{{ asset('storage/absensi/' . $absensi->foto_masuk) }}" class="img-fluid rounded" alt="Foto Masuk">
+                        </div>
+                    </div>
+                    @endif
+                    @if($absensi->foto_keluar)
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label>Foto Keluar</label>
+                            <img src="{{ asset('storage/absensi/' . $absensi->foto_keluar) }}" class="img-fluid rounded" alt="Foto Keluar">
+                        </div>
+                    </div>
+                    @endif
+                </div>
+                @endif
             </div>
         </div>
     </div>

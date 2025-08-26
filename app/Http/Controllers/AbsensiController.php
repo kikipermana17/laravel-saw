@@ -5,13 +5,15 @@ namespace App\Http\Controllers;
 use Carbon\Carbon;
 use App\Models\User;
 use App\Models\Absensi;
-use Barryvdh\DomPDF\Facade\Pdf;
+use App\Models\LokasiAbsen;
 use Illuminate\Support\Str;
 use Illuminate\Http\Request;
 use App\Models\PengajuanCuti;
 use App\Exports\AbsensiExport;
+use Barryvdh\DomPDF\Facade\Pdf;
 use App\Services\LuxandApiService;
 use Illuminate\Support\Facades\Log;
+use App\Services\LokasiAbsenService;
 use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Support\Facades\Storage;
 
@@ -28,7 +30,7 @@ class AbsensiController extends Controller
     public function index()
     {
         $user = auth()->user();
-        
+
         if ($user->isKaryawan()) {
             $absensiList = Absensi::where('user_id', $user->id)
                 ->orderBy('tanggal', 'desc')
@@ -47,9 +49,6 @@ class AbsensiController extends Controller
     public function create()
     {
         $user = auth()->user();
-        $absensiHariIni = Absensi::where('user_id', $user->id)
-            ->whereDate('tanggal', today())
-            ->first();
 
         // Cek jika user sedang dalam masa cuti
         $cutiAktif = $this->checkActiveCuti($user->id);
@@ -59,15 +58,38 @@ class AbsensiController extends Controller
             ]);
         }
 
-        return view('absensi.create', compact('absensiHariIni'));
+        $absensiHariIni = Absensi::where('user_id', $user->id)
+            ->whereDate('tanggal', today())
+            ->first();
+
+        // Ambil lokasi aktif (id, nama, lat, lng, radius) untuk dipakai front-end
+        $lokasiAktif = LokasiAbsen::where('aktif', true)
+            ->get(['id', 'nama', 'latitude', 'longitude', 'radius_meter']);
+
+        return view('absensi.create', compact('absensiHariIni', 'lokasiAktif'));
     }
 
     public function store(Request $request)
     {
         $request->validate([
             'foto' => 'required',
-            'tipe' => 'required|in:masuk,keluar'
+            'tipe' => 'required|in:masuk,keluar',
+            'latitude' => 'required|numeric|between:-90,90',
+            'longitude' => 'required|numeric|between:-180,180',
+            'akurasi' => 'nullable|numeric|min:0'
         ]);
+
+        $lat = (float) $request->input('latitude');
+        $lng = (float) $request->input('longitude');
+
+        // Validasi geofence (hanya jika ada lokasi aktif)
+        $lokasiService = app(LokasiAbsenService::class);
+        $cek = $lokasiService->cekDiDalamZona($lat, $lng);
+        if (!$cek['boleh']) {
+            return back()->withErrors([
+                'error' => $cek['pesan'] ?? 'Lokasi tidak valid untuk absensi.'
+            ])->withInput();
+        }
 
         $user = auth()->user();
 
@@ -78,7 +100,7 @@ class AbsensiController extends Controller
                 'error' => "Anda sedang dalam masa {$cutiAktif->type} dari tanggal {$cutiAktif->tanggal_mulai->format('d/m/Y')} sampai {$cutiAktif->tanggal_selesai->format('d/m/Y')}. Tidak bisa melakukan absensi."
             ]);
         }
-        
+
         if (!$user->luxand_uuid) {
             return back()->withErrors([
                 'error' => 'Wajah Anda belum terdaftar. Silakan hubungi admin.'
@@ -87,7 +109,7 @@ class AbsensiController extends Controller
 
         // Ubah base64 menjadi file
         $imageData = $request->input('foto');
-        if(strpos($imageData, 'data:image') !== 0) {
+        if (strpos($imageData, 'data:image') !== 0) {
             return back()->withErrors('Format foto tidak sesuai.');
         }
         $base64image = preg_replace('#^data:image/\w+;base64,#i', '', $imageData);
@@ -109,9 +131,10 @@ class AbsensiController extends Controller
         // Cek apakah wajah cocok
         $threshold = 0.85;
         $wajahCocok = false;
-        foreach($hasilPengenalan as $face) {
+        foreach ($hasilPengenalan as $face) {
             if (isset($face['uuid']) && $face['uuid'] === $user->luxand_uuid && isset($face['probability']) && $face['probability'] >= $threshold) {
-                $wajahCocok = true; break;
+                $wajahCocok = true;
+                break;
             }
         }
 
@@ -125,7 +148,7 @@ class AbsensiController extends Controller
         // Proses absensi
         $tanggalHariIni = today();
         $waktuSekarang = now()->format('H:i:s');
-        
+
         $absensi = Absensi::firstOrCreate(
             [
                 'user_id' => $user->id,
@@ -155,17 +178,16 @@ class AbsensiController extends Controller
                 'status' => $status,
                 'foto_masuk' => $namaFoto
             ]);
-            
+
             $absensi->update([
                 'waktu_masuk' => $waktuSekarang,
                 'status' => $status,
                 'foto_masuk' => $namaFoto
             ]);
 
-            $pesan = $status === 'terlambat' ? 
-                'Absensi masuk berhasil. Anda terlambat.' : 
+            $pesan = $status === 'terlambat' ?
+                'Absensi masuk berhasil. Anda terlambat.' :
                 'Absensi masuk berhasil.';
-
         } else { // keluar
             if (!$absensi->waktu_masuk) {
                 Storage::delete($pathFoto);
@@ -201,7 +223,7 @@ class AbsensiController extends Controller
     public function laporanHarian(Request $request)
     {
         $tanggal = $request->get('tanggal', today()->format('Y-m-d'));
-        
+
         $absensiList = Absensi::with('user')
             ->whereDate('tanggal', $tanggal)
             ->orderBy('waktu_masuk')
@@ -211,18 +233,18 @@ class AbsensiController extends Controller
     }
 
     public function laporanBulanan(Request $request)
-        {
-            $bulan = $request->get('bulan', now()->month);
-            $tahun = $request->get('tahun', now()->year);
+    {
+        $bulan = $request->get('bulan', now()->month);
+        $tahun = $request->get('tahun', now()->year);
 
-            $absensiAll = Absensi::with('user')
-                ->whereMonth('tanggal', $bulan)
-                ->whereYear('tanggal', $tahun)
-                ->orderBy('tanggal', 'asc')
-                ->get();
+        $absensiAll = Absensi::with('user')
+            ->whereMonth('tanggal', $bulan)
+            ->whereYear('tanggal', $tahun)
+            ->orderBy('tanggal', 'asc')
+            ->get();
 
-            return view('absensi.laporan-bulanan', compact('absensiAll', 'bulan', 'tahun'));
-        }
+        return view('absensi.laporan-bulanan', compact('absensiAll', 'bulan', 'tahun'));
+    }
 
     public function recognize(Request $request)
     {
@@ -232,16 +254,16 @@ class AbsensiController extends Controller
         $cutiAktif = $this->checkActiveCuti($user->id);
         if ($cutiAktif) {
             return response()->json([
-                'success' => false, 
+                'success' => false,
                 'message' => "Anda sedang dalam masa {$cutiAktif->type} sampai tanggal {$cutiAktif->tanggal_selesai->format('d/m/Y')}."
             ]);
         }
 
-        if(!$user->luxand_uuid) {
+        if (!$user->luxand_uuid) {
             return response()->json(['success' => false, 'message' => 'Wajah Anda belum terdaftar.']);
         }
         $imageData = $request->input('image');
-        if(!$imageData) {
+        if (!$imageData) {
             return response()->json(['success' => false, 'message' => 'Foto tidak terkirim.']);
         }
         try {
@@ -259,16 +281,17 @@ class AbsensiController extends Controller
             @unlink($filepath);
 
             // Cek hasil (pastikan Luxand response berupa array list face)
-            if(!$hasil || !is_array($hasil) || count($hasil) == 0) {
+            if (!$hasil || !is_array($hasil) || count($hasil) == 0) {
                 return response()->json(['success' => false, 'message' => 'Wajah tidak dikenali.']);
             }
             $found = null;
-            foreach($hasil as $face) {
-                if(isset($face['uuid']) && $face['uuid'] === $user->luxand_uuid) {
-                    $found = $face; break;
+            foreach ($hasil as $face) {
+                if (isset($face['uuid']) && $face['uuid'] === $user->luxand_uuid) {
+                    $found = $face;
+                    break;
                 }
             }
-            if(!$found) {
+            if (!$found) {
                 return response()->json(['success' => false, 'message' => 'Wajah tidak cocok dengan data Anda.']);
             }
             return response()->json([
@@ -278,8 +301,8 @@ class AbsensiController extends Controller
                     'name' => $found['name'] ?? null
                 ]
             ]);
-        } catch(\Exception $e) {
-            return response()->json(['success' => false, 'message' => 'Error: '.$e->getMessage()]);
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => 'Error: ' . $e->getMessage()]);
         }
     }
 
@@ -318,7 +341,7 @@ class AbsensiController extends Controller
     private function checkActiveCuti($userId, $tanggal = null)
     {
         $tanggal = $tanggal ? Carbon::parse($tanggal) : now();
-        
+
         return PengajuanCuti::where('user_id', $userId)
             ->where('status', 'disetujui')
             ->where('tanggal_mulai', '<=', $tanggal->format('Y-m-d'))

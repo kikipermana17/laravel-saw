@@ -8,6 +8,7 @@ use App\Http\Controllers\AbsensiController;
 use App\Http\Controllers\KinerjaController;
 use App\Http\Controllers\KaryawanController;
 use App\Http\Controllers\KriteriaController;
+use App\Http\Controllers\LokasiAbsenController;
 use App\Http\Controllers\PengajuanCutiController;
 
 /*
@@ -68,6 +69,8 @@ Route::middleware(['auth'])->group(function() {
         // Route::patch('/karyawan/{id}/toggle-status', [KaryawanController::class, 'toggleStatus'])->name('karyawan.toggle-status');
         // Menjadi:
         Route::patch('karyawan/{idKaryawan}/toggle-status', [KaryawanController::class, 'toggleStatus'])->name('karyawan.toggle-status');
+
+        Route::resource('lokasi-absen', LokasiAbsenController::class)->except('show');
     });
 
     Route::group(['middleware'=>'role:admin,manager', 'prefix' => 'data'],function () {
@@ -85,6 +88,9 @@ Route::middleware(['auth'])->group(function() {
         Route::put('kinerja/{kinerja}', [KinerjaController::class, 'update'])->name('kinerja.update');
         Route::delete('kinerja/{kinerja}', [KinerjaController::class, 'destroy'])->name('kinerja.destroy');
 
+        Route::get('absensi/export-excel', [AbsensiController::class, 'exportExcel'])->name('absensi.export-excel');
+        Route::get('absensi/export-pdf', [AbsensiController::class, 'exportPdf'])->name('absensi.export-pdf');
+
         // SAW Karyawan Terbaik
         Route::get('/saw', [SAWController::class, 'index'])->name('saw.index');
         Route::get('/saw/detail/{userId}', [SAWController::class, 'detail'])->name('saw.show');
@@ -97,9 +103,5 @@ Route::middleware(['auth'])->group(function() {
             ->name('cuti.disetujui');
         Route::post('/cuti/{pengajuanCuti}/ditolak', [PengajuanCutiController::class, 'reject'])
             ->name('cuti.ditolak');
-        Route::get('/laporan-bulanan-pdf', [AbsensiController::class, 'exportPdf'])
-            ->name('absensi.laporan-bulanan.pdf');
-        Route::get('/laporan-bulanan-excel', [AbsensiController::class, 'exportExcel'])
-            ->name('absensi.laporan-bulanan.excel');
     });
 });

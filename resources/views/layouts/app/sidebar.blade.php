@@ -69,6 +69,12 @@
                             <p class="text-white">Kriteria</p>
                         </a>
                     </li>
+                    <li class="nav-item">
+                        <a href="{{ route('lokasi-absen.index') }}">
+                            <i class="fas fa-list"></i>
+                            <p class="text-white">Lokasi</p>
+                        </a>
+                    </li>
                 @endif
 
                 @if (Auth::user()->role == 'admin' || Auth::user()->role == 'manager')
