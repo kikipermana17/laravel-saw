@@ -71,7 +71,7 @@
                     </li>
                     <li class="nav-item">
                         <a href="{{ route('lokasi-absen.index') }}">
-                            <i class="fas fa-list"></i>
+                            <i class="fas fa-map-pin"></i>
                             <p class="text-white">Lokasi</p>
                         </a>
                     </li>

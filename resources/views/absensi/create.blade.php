@@ -99,7 +99,7 @@
             <div class="card-body">
                 @if($lokasiAktif->count() > 0)
                     @foreach($lokasiAktif as $lokasi)
-                    <div class="alert alert-info">
+                    <div class="alert alert-info bg-dark text-white">
                         <h5>{{ $lokasi->nama }}</h5>
                         <p>Lat: {{ $lokasi->latitude }}, Lng: {{ $lokasi->longitude }}</p>
                         <p>Radius: {{ $lokasi->radius_meter }} meter</p>

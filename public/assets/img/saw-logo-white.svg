@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="380" height="120" viewBox="0 0 400 120">
+  <title>Absensi SAW Logo (White, Two Lines)</title>
+  <!-- Ikon kiri -->
+  <g fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" transform="translate(2,20) scale(0.9)">
+    <!-- Segitiga luar -->
+    <path d="M0,70 L35,15 L70,70 Z"/>
+    <!-- Garis dalam membentuk monogram -->
+    <path d="M15,58 L35,28 L55,58 Z"/>
+    <path d="M7,47 H63"/>
+    <path d="M22,70 L35,50 L48,70"/>
+  </g>
+
+  <!-- Teks lockup putih, 2 baris dengan jarak -->
+  <text x="110" y="55" font-family="Arial, Helvetica, sans-serif" font-size="32" fill="white" font-weight="bold" letter-spacing="2">
+    ABSENSI
+  </text>
+  <text x="110" y="95" font-family="Arial, Helvetica, sans-serif" font-size="38" fill="white" font-weight="bold" letter-spacing="2">
+    SAW
+  </text>
+</svg>
