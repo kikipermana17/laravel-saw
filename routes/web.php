@@ -98,7 +98,7 @@ Route::middleware(['auth'])->group(function() {
         Route::post('/absensi/tandai-alpa', [AbsensiController::class, 'tandaiAlpaManual'])->name('absensi.tandaiAlpaManual');
     });
 
-    Route::group(['middleware'=>'role:manager', 'prefix'=>'manager'], function () {
+    Route::group(['middleware'=>'role:manager,admin', 'prefix'=>'cuti'], function () {
         Route::post('/cuti/{pengajuanCuti}/disetujui', [PengajuanCutiController::class, 'approve'])
             ->name('cuti.disetujui');
         Route::post('/cuti/{pengajuanCuti}/ditolak', [PengajuanCutiController::class, 'reject'])

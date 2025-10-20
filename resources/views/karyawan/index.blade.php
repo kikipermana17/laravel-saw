@@ -1,262 +1,236 @@
 @extends('layouts.app')
 
 @section('content')
-    <div class="container">
-        <div class="row">
-            <div class="col-md-12">
-                <div class="d-flex justify-content-between align-items-center mb-4">
-                    <h2 class="text-white">
-                        <i class="fas fa-users me-2"></i>&ensp;Data Karyawan
-                    </h2>
-                    @if (auth()->user()->isAdmin())
-                        <a href="{{ route('karyawan.create') }}" class="btn btn-primary">
-                            <i class="fas fa-plus me-2"></i>Tambah Karyawan
-                        </a>
-                    @endif
-                </div>
-            </div>
-        </div>
-
-        <div class="row">
-            <div class="col-md-12">
-                <div class="card">
-                    <div class="card-body">
-                        <div class="table-responsive">
-                            <table id="basic-datatables" class="display table table-striped table-hover">
-                                <thead>
-                                    <tr>
-                                        <th>No</th>
-                                        <th>NIP</th>
-                                        <th>Nama</th>
-                                        <th>Role</th>
-                                        <th>Jabatan</th>
-                                        <th>Status</th>
-                                        <th>Aksi</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @forelse($karyawanList as $karyawan)
-                                        <tr>
-                                            <td>{{ $loop->iteration + ($karyawanList->currentPage() - 1) * $karyawanList->perPage() }}
-                                            </td>
-                                            <td>{{ $karyawan->nip }}</td>
-                                            <td>
-                                                <div class="d-flex align-items-center">
-                                                    <div
-                                                        class="avatar-sm bg-primary rounded-circle d-flex align-items-center justify-content-center me-2">
-                                                        <i class="fas fa-user text-white"></i>
-                                                    </div>&ensp;
-                                                    {{ $karyawan->name }}
-                                                </div>
-                                            </td>
-                                            <td>
-                                                @switch($karyawan->role)
-                                                    @case('admin')
-                                                        <span class="badge bg-danger text-dark">Admin</span>
-                                                    @break
-
-                                                    @case('manager')
-                                                        <span class="badge bg-warning text-dark">Manager</span>
-                                                    @break
-
-                                                    @case('staf')
-                                                        <span class="badge bg-success text-dark">Staff</span>
-                                                    @break
-                                                @endswitch
-                                            </td>
-                                            <td>{{ $karyawan->jabatan ?? '-' }}</td>
-                                            <td>
-                                                @if (auth()->user()->isAdmin())
-                                                    <label class="switch">
-                                                        <input type="checkbox" class="toggle-status"
-                                                            data-id="{{ $karyawan->id }}"
-                                                            {{ $karyawan->status_aktif ? 'checked' : '' }}>
-                                                        <span class="slider round"></span>
-                                                    </label>
-                                                @else
-                                                    <span
-                                                        class="badge {{ $karyawan->status_aktif ? 'badge-success' : 'badge-secondary' }}">
-                                                        {{ $karyawan->status_aktif ? 'Aktif' : 'Nonaktif' }}
-                                                    </span>
-                                                @endif
-                                            </td>
-                                            <td>
-                                                <div class="btn-group" role="group">
-                                                    <a href="{{ route('karyawan.show', $karyawan->id) }}"
-                                                        class="btn btn-sm btn-outline-info mr-2">
-                                                        <i class="fas fa-eye"></i>
-                                                    </a>
-                                                    @can('update', $karyawan)
-                                                        <a href="{{ route('karyawan.edit', $karyawan->id) }}"
-                                                            class="btn btn-sm btn-outline-warning">
-                                                            <i class="fas fa-edit"></i>
-                                                        </a>
-                                                    @endcan
-                                                    @can('delete', $karyawan)
-                                                        <form action="{{ route('karyawan.destroy', $karyawan->id) }}"
-                                                            method="POST" class="d-inline">
-                                                            @csrf
-                                                            @method('DELETE')
-                                                            <button type="submit" class="btn btn-sm btn-outline-danger ml-2"
-                                                                onclick="return confirm('Yakin ingin menghapus karyawan ini?')">
-                                                                <i class="fas fa-trash"></i>
-                                                            </button>
-                                                        </form>
-                                                    @endcan
-                                                </div>
-                                            </td>
-                                        </tr>
-                                        @empty
-                                            <tr>
-                                                <td colspan="9" class="text-center">
-                                                    <div class="py-4">
-                                                        <i class="fas fa-users fa-3x text-muted mb-3"></i>
-                                                        <p class="text-muted">Belum ada data karyawan</p>
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        @endforelse
-                                    </tbody>
-                                </table>
-                            </div>
+<div class="col-md-12">
+    <div class="row">
+        <!-- Page header -->
+        <div class="col-md-12">
+            <div class="card shadow mb-4">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-md-6">
+                            <h1 class="h3 mb-0 text-primary">Data Karyawan</h1>
+                            <p class="text-muted">Kelola data karyawan perusahaan</p>
+                        </div>
+                        <div class="col-md-6 text-right">
+                            <a href="{{ route('karyawan.create') }}" class="btn btn-primary">
+                                <i class="fe fe-user-plus fe-16 mr-2"></i>Tambah Karyawan
+                            </a>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
 
-        @push('styles')
-            <style>
-                .avatar-sm {
-                    width: 35px;
-                    height: 35px;
+        <!-- Alert Session -->
+        @if(session('success'))
+            <div class="col-md-12">
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    <strong>Success!</strong> {{ session('success') }}
+                    <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+            </div>
+        @endif
+
+        @if(session('error'))
+            <div class="col-md-12">
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <strong>Error!</strong> {{ session('error') }}
+                    <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+            </div>
+        @endif
+
+        <!-- Statistics Cards -->
+        <div class="col-md-3">
+            <div class="card shadow border-left-primary">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col">
+                            <h6 class="text-uppercase text-primary mb-2">Total Karyawan</h6>
+                            <h2 class="mb-0">{{ $karyawanList->count() }}</h2>
+                        </div>
+                        <div class="col-auto">
+                            <span class="fe fe-users fe-24 text-primary"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card shadow border-left-success">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col">
+                            <h6 class="text-uppercase text-success mb-2">Aktif</h6>
+                            <h2 class="mb-0">{{ $karyawanList->where('status_aktif', true)->count() }}</h2>
+                        </div>
+                        <div class="col-auto">
+                            <span class="fe fe-check-circle fe-24 text-success"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card shadow border-left-warning">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col">
+                            <h6 class="text-uppercase text-warning mb-2">Manager</h6>
+                            <h2 class="mb-0">{{ $karyawanList->where('role', 'manager')->count() }}</h2>
+                        </div>
+                        <div class="col-auto">
+                            <span class="fe fe-user-check fe-24 text-warning"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card shadow border-left-info">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col">
+                            <h6 class="text-uppercase text-info mb-2">Staf</h6>
+                            <h2 class="mb-0">{{ $karyawanList->where('role', 'staf')->count() }}</h2>
+                        </div>
+                        <div class="col-auto">
+                            <span class="fe fe-user fe-24 text-info"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Table Karyawan -->
+        <div class="col-md-12 mt-4">
+            <div class="card shadow">
+                <div class="card-header">
+                    <h4 class="card-title">Daftar Karyawan</h4>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover" id="karyawanTable">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Nama</th>
+                                    <th>Email</th>
+                                    <th>NIP</th>
+                                    <th>Jabatan</th>
+                                    <th>Role</th>
+                                    <th>Status</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @forelse($karyawanList as $karyawan)
+                                    <tr>
+                                        <td>{{ $loop->iteration }}</td>
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <div class="avatar avatar-sm mr-3">
+                                                    <img src="{{ asset('assets/avatars/face-1.jpg') }}" alt="..." class="avatar-img rounded-circle">
+                                                </div>
+                                                <div>
+                                                    <strong>{{ $karyawan->name }}</strong>
+                                                    @if($karyawan->departemen)
+                                                        <br><small class="text-muted">{{ $karyawan->departemen }}</small>
+                                                    @endif
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td>{{ $karyawan->email }}</td>
+                                        <td>{{ $karyawan->nip }}</td>
+                                        <td>{{ $karyawan->jabatan ?? '-' }}</td>
+                                        <td>
+                                            <span class="badge badge-{{ $karyawan->role == 'admin' ? 'danger' : ($karyawan->role == 'manager' ? 'warning' : 'info') }}">
+                                                {{ ucfirst($karyawan->role) }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <span class="badge badge-{{ $karyawan->status_aktif ? 'success' : 'secondary' }}">
+                                                {{ $karyawan->status_aktif ? 'Aktif' : 'Nonaktif' }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <div class="btn-group">
+                                                <a href="{{ route('karyawan.show', $karyawan->id) }}"
+                                                   class="btn btn-sm btn-info"
+                                                   title="Detail">
+                                                    <i class="fe fe-eye fe-12"></i>
+                                                </a>
+                                                <a href="{{ route('karyawan.edit', $karyawan->id) }}"
+                                                   class="btn btn-sm btn-warning"
+                                                   title="Edit">
+                                                    <i class="fe fe-edit fe-12"></i>
+                                                </a>
+                                                <form action="{{ route('karyawan.destroy', $karyawan->id) }}"
+                                                      method="POST"
+                                                      class="d-inline"
+                                                      onsubmit="return confirm('Apakah Anda yakin ingin menghapus karyawan ini?')">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="btn btn-sm btn-danger" title="Hapus">
+                                                        <i class="fe fe-trash-2 fe-12"></i>
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="8" class="text-center py-4">
+                                            <div class="text-muted">
+                                                <i class="fe fe-users fe-48 mb-3"></i>
+                                                <p>Tidak ada data karyawan</p>
+                                                <a href="{{ route('karyawan.create') }}" class="btn btn-primary">
+                                                    Tambah Karyawan Pertama
+                                                </a>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+@endsection
+
+@push('scripts')
+<script src="{{ asset('assets') }}/js/dataTables.bootstrap4.min.min.js"></script>
+<script src="{{ asset('assets') }}/js/jquery.dataTables.min.js"></script>
+<script>
+    $(document).ready(function() {
+        $('#karyawanTable').DataTable({
+            "language": {
+                "search": "Cari:",
+                "lengthMenu": "Tampilkan _MENU_ data per halaman",
+                "zeroRecords": "Tidak ada data yang ditemukan",
+                "info": "Menampilkan halaman _PAGE_ dari _PAGES_",
+                "infoEmpty": "Tidak ada data tersedia",
+                "infoFiltered": "(disaring dari _MAX_ total data)",
+                "paginate": {
+                    "previous": "Sebelumnya",
+                    "next": "Selanjutnya"
                 }
-
-                .switch {
-                    position: relative;
-                    display: inline-block;
-                    width: 46px;
-                    height: 24px;
-                }
-
-                .switch input {
-                    opacity: 0;
-                    width: 0;
-                    height: 0;
-                }
-
-                .slider {
-                    position: absolute;
-                    cursor: pointer;
-                    top: 0;
-                    left: 0;
-                    right: 0;
-                    bottom: 0;
-                    background-color: #ccc;
-                    transition: 0.4s;
-                    border-radius: 24px;
-                }
-
-                .slider:before {
-                    position: absolute;
-                    content: "";
-                    height: 18px;
-                    width: 18px;
-                    left: 3px;
-                    bottom: 3px;
-                    background-color: white;
-                    transition: 0.4s;
-                    border-radius: 50%;
-                }
-
-                input:checked+.slider {
-                    background-color: #28a745;
-                }
-
-                input:checked+.slider:before {
-                    transform: translateX(22px);
-                }
-            </style>
-            <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
-        @endpush
-
-        @push('scripts')
-            <script>
-                $(document).ready(function() {
-                    $('#basic-datatables').DataTable({});
-
-                    $('#multi-filter-select').DataTable({
-                        "pageLength": 5,
-                        initComplete: function() {
-                            this.api().columns().every(function() {
-                                var column = this;
-                                var select = $(
-                                        '<select class="form-control"><option value=""></option></select>'
-                                    )
-                                    .appendTo($(column.footer()).empty())
-                                    .on('change', function() {
-                                        var val = $.fn.dataTable.util.escapeRegex(
-                                            $(this).val()
-                                        );
-
-                                        column
-                                            .search(val ? '^' + val + '$' : '', true, false)
-                                            .draw();
-                                    });
-
-                                column.data().unique().sort().each(function(d, j) {
-                                    select.append('<option value="' + d + '">' + d +
-                                        '</option>')
-                                });
-                            });
-                        }
-                    });
-
-                    // Add Row
-                    $('#add-row').DataTable({
-                        "pageLength": 5,
-                    });
-
-                    var action =
-                        '<td> <div class="form-button-action"> <button type="button" data-toggle="tooltip" title="" class="btn btn-link btn-primary btn-lg" data-original-title="Edit Task"> <i class="fa fa-edit"></i> </button> <button type="button" data-toggle="tooltip" title="" class="btn btn-link btn-danger" data-original-title="Remove"> <i class="fa fa-times"></i> </button> </div> </td>';
-
-                    $('#addRowButton').click(function() {
-                        $('#add-row').dataTable().fnAddData([
-                            $("#addName").val(),
-                            $("#addPosition").val(),
-                            $("#addOffice").val(),
-                            action
-                        ]);
-                        $('#addRowModal').modal('hide');
-
-                    });
-                });
-            </script>
-            <script>
-                $(document).on('change', '.toggle-status', function() {
-                    const userId = $(this).data('id');
-                    const isChecked = $(this).is(':checked');
-                    const $this = $(this);
-
-                    // Gunakan route name yang benar
-                    $.ajax({
-                        url: "{{ route('karyawan.toggle-status', '') }}/" + userId,
-                        type: 'PATCH',
-                        data: {
-                            _token: '{{ csrf_token() }}',
-                        },
-                        success: function(response) {
-                            toastr.success('Status karyawan diubah menjadi: ' + response.status);
-                        },
-                        error: function(xhr) {
-                            toastr.error('Gagal mengubah status karyawan: ' + (xhr.responseJSON?.message ||
-                                'Terjadi kesalahan'));
-                            // Rollback toggle
-                            $this.prop('checked', !isChecked);
-                        }
-                    });
-                });
-            </script>
-            <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
-        @endpush
-    @endsection
+            },
+            "columnDefs": [
+                { "orderable": false, "targets": [7] } // Non-aktifkan sorting untuk kolom aksi
+            ]
+        });
+    });
+</script>
+@endpush

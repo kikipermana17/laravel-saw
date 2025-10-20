@@ -1,130 +1,151 @@
-<div class="sidebar sidebar-style-2" data-background-color="dark2">
-    <div class="sidebar-wrapper scrollbar scrollbar-inner">
-        <div class="sidebar-content">
-            <div class="user">
-                <div class="avatar-sm float-left mr-2">
-                    <img src="{{ asset('assets') }}/img/profile.jpg" alt="..." class="avatar-img rounded-circle">
+<aside class="sidebar-left border-right bg-white shadow" id="leftSidebar" data-simplebar>
+    <a href="#" class="btn collapseSidebar toggle-btn d-lg-none text-muted ml-2 mt-3" data-toggle="toggle">
+        <i class="fe fe-x"><span class="sr-only"></span></i>
+    </a>
+    <nav class="vertnav navbar navbar-light">
+        <!-- nav bar -->
+        <div class="w-100 mb-4 d-flex">
+            <a class="navbar-brand mx-auto mt-2 flex-fill text-center" href="{{ route('home') }}">
+                <div class="d-flex align-items-center justify-content-center">
+                    <svg version="1.1" id="logo" class="navbar-brand-img brand-sm" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" viewBox="0 0 120 120" xml:space="preserve">
+                        <g>
+                            <polygon class="st0" points="78,105 15,105 24,87 87,87 	" />
+                            <polygon class="st0" points="96,69 33,69 42,51 105,51 	" />
+                            <polygon class="st0" points="78,33 15,33 24,15 87,15 	" />
+                        </g>
+                    </svg>
+                    <span class="ml-2 font-weight-bold">Presensi</span>
                 </div>
-                <div class="info">
-                    <a data-toggle="collapse" href="#collapseExample" aria-expanded="true">
-                        <span class="text-white">
-                            {{ Auth::user()->name }}
-                            <span class="user-level text-white">{{ Auth::user()->role }}</span>
-                            <span class="caret"></span>
-                        </span>
-                    </a>
-                    <div class="clearfix"></div>
+            </a>
+        </div>
 
-                    <div class="collapse in" id="collapseExample">
-                        <ul class="nav">
-                            <li>
-                                <a href="#profile">
-                                    <span class="link-collapse text-white">My Profile</span>
-                                </a>
-                            </li>
-                        </ul>
+        <ul class="navbar-nav flex-fill w-100 mb-2">
+            <!-- Dashboard -->
+            <li class="nav-item">
+                <a class="nav-link" href="{{ route('home') }}">
+                    <i class="fe fe-home fe-16"></i>
+                    <span class="ml-3 item-text">Dashboard</span>
+                </a>
+            </li>
+
+            <!-- Absensi -->
+            <li class="nav-item">
+                <a class="nav-link" href="{{ route('absensi.index') }}">
+                    <i class="fe fe-user-check fe-16"></i>
+                    <span class="ml-3 item-text">Absensi</span>
+                </a>
+            </li>
+
+            <!-- Pengajuan Cuti -->
+            <li class="nav-item">
+                <a class="nav-link" href="{{ route('cuti.index') }}">
+                    <i class="fe fe-calendar fe-16"></i>
+                    <span class="ml-3 item-text">Pengajuan Cuti</span>
+                </a>
+            </li>
+
+            @if (Auth::user()->role == 'admin')
+                <!-- Menu Admin -->
+                <p class="text-muted nav-heading mt-4 mb-1">
+                    <span>Data Master</span>
+                </p>
+
+                <!-- Karyawan -->
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ route('karyawan.index') }}">
+                        <i class="fe fe-users fe-16"></i>
+                        <span class="ml-3 item-text">Karyawan</span>
+                    </a>
+                </li>
+
+                <!-- Kriteria -->
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ route('kriteria.index') }}">
+                        <i class="fe fe-list fe-16"></i>
+                        <span class="ml-3 item-text">Kriteria</span>
+                    </a>
+                </li>
+
+                <!-- Lokasi Absen -->
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ route('lokasi-absen.index') }}">
+                        <i class="fe fe-map-pin fe-16"></i>
+                        <span class="ml-3 item-text">Lokasi</span>
+                    </a>
+                </li>
+            @endif
+
+            @if (Auth::user()->role == 'admin' || Auth::user()->role == 'manager')
+                <!-- Kinerja & Penilaian -->
+                <p class="text-muted nav-heading mt-4 mb-1">
+                    <span>Penilaian</span>
+                </p>
+
+                <!-- Kinerja Karyawan -->
+                {{-- <li class="nav-item">
+                    <a class="nav-link" href="{{ route('kinerja.index') }}">
+                        <i class="fe fe-award fe-16"></i>
+                        <span class="ml-3 item-text">Kinerja Karyawan</span>
+                    </a>
+                </li> --}}
+
+                <!-- Karyawan Terbaik -->
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ route('saw.index') }}">
+                        <i class="fe fe-star fe-16"></i>
+                        <span class="ml-3 item-text">Karyawan Terbaik</span>
+                    </a>
+                </li>
+            @endif
+
+            @if (Auth::user()->role == 'admin' || Auth::user()->role == 'manager')
+                <!-- Laporan -->
+                <p class="text-muted nav-heading mt-4 mb-1">
+                    <span>Generate Laporan</span>
+                </p>
+
+                <li class="nav-item dropdown">
+                    <a href="#laporan" data-toggle="collapse" aria-expanded="false" class="dropdown-toggle nav-link">
+                        <i class="fe fe-file-text fe-16"></i>
+                        <span class="ml-3 item-text">Laporan</span>
+                    </a>
+                    <ul class="collapse list-unstyled pl-4 w-100" id="laporan">
+                        <li class="nav-item">
+                            <a class="nav-link pl-3" href="{{ route('absensi.laporan-harian') }}">
+                                <span class="ml-1 item-text">Laporan Harian</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link pl-3" href="{{ route('absensi.laporan-bulanan') }}">
+                                <span class="ml-1 item-text">Laporan Bulanan</span>
+                            </a>
+                        </li>
+                    </ul>
+                </li>
+            @endif
+        </ul>
+
+        <!-- User Info & Logout -->
+        <div class="btn-box w-100 mt-4 mb-1">
+            <div class="card">
+                <div class="card-body text-center">
+                    <div class="avatar avatar-sm mt-2">
+                        <img src="{{ asset('assets/avatars/face-1.jpg') }}" alt="..." class="avatar-img rounded-circle">
+                    </div>
+                    <h6 class="mt-2 mb-0">{{ Auth::user()->name }}</h6>
+                    <small class="text-muted">{{ ucfirst(Auth::user()->role) }}</small>
+                    <div class="mt-3">
+                        <a href="{{ route('logout') }}"
+                           onclick="event.preventDefault(); document.getElementById('logout-form').submit();"
+                           class="btn btn-sm btn-outline-danger btn-block">
+                            <i class="fe fe-log-out fe-12 mr-2"></i>Logout
+                        </a>
+                        <form id="logout-form" action="{{ route('logout') }}" method="POST" style="display: none;">
+                            @csrf
+                        </form>
                     </div>
                 </div>
             </div>
-            <ul class="nav nav-primary">
-                <li class="nav-item">
-                    <a href="{{ route('home') }}">
-                        <i class="fas fa-home"></i>
-                        <p class="text-white">Dashboard</p>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a href="{{ route('absensi.index') }}">
-                        <i class="fas fa-user-check"></i>
-                        <p class="text-white">Absensi</p>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a href="{{ route('cuti.index') }}">
-                        <i class="fas fa-calendar-plus"></i>
-                        <p class="text-white">Pengajuan Cuti</p>
-                    </a>
-                </li>
-
-                {{-- @if (Auth::user()->role == 'manager')
-                    <li class="nav-item">
-                        <a href="widgets.html">
-                            <i class="fas fa-user-friends"></i>
-                            <p class="text-white">Penilaian</p>
-                        </a>
-                    </li>
-                @endif --}}
-
-                @if (Auth::user()->role == 'admin')
-                    {{-- Data Master --}}
-                    <li class="nav-item">
-                        <a href="{{ route('karyawan.index') }}">
-                            <i class="fas fa-user-friends"></i>
-                            <p class="text-white">Karyawan</p>
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a href="{{ route('kriteria.index') }}">
-                            <i class="fas fa-list"></i>
-                            <p class="text-white">Kriteria</p>
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a href="{{ route('lokasi-absen.index') }}">
-                            <i class="fas fa-map-pin"></i>
-                            <p class="text-white">Lokasi</p>
-                        </a>
-                    </li>
-                @endif
-
-                @if (Auth::user()->role == 'admin' || Auth::user()->role == 'manager')
-                    <li class="nav-item">
-                        <a href="{{ route('kinerja.index') }}">
-                            <i class="fas fa-address-card"></i>
-                            <p class="text-white">Kinerja Karyawan</p>
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a href="{{ route('saw.index') }}">
-                            <i class="fas fa-medal"></i>
-                            <p class="text-white">Karyawan Terbaik</p>
-                        </a>
-                    </li>
-                @endif
-
-                @if (Auth::user()->role == 'admin' || Auth::user()->role == 'manager')
-                    {{-- Laporan --}}
-                    <li class="nav-section">
-                        <span class="sidebar-mini-icon">
-                            <i class="fa fa-ellipsis-h"></i>
-                        </span>
-                        <h4 class="text-section text-white">Generate</h4>
-                    </li>
-                    <li class="nav-item">
-                        <a data-toggle="collapse" href="#report">
-                            <i class="fas fa-layer-group"></i>
-                            <p class="text-white">Laporan</p>
-                            <span class="caret"></span>
-                        </a>
-                        <div class="collapse" id="report">
-                            <ul class="nav nav-collapse">
-                                <li class="nav-item">
-                                    <a href="{{ route('absensi.laporan-harian') }}">
-                                        <i class="fas fa-file-signature"></i>
-                                        <p class="text-white">Laporan Harian</p>
-                                    </a>
-                                </li>
-                                <li class="nav-item">
-                                    <a href="{{ route('absensi.laporan-bulanan') }}">
-                                        <i class="fas fa-file-alt"></i>
-                                        <p class="text-white">Laporan Bulanan</p>
-                                    </a>
-                                </li>
-                            </ul>
-                        </div>
-                    </li>
-                @endif
-            </ul>
         </div>
-    </div>
-</div>
+    </nav>
+</aside>

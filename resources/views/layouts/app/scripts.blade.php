@@ -1,71 +1,206 @@
-<!--   Core JS Files   -->
-<script src="{{ asset('assets') }}/js/core/jquery.3.2.1.min.js"></script>
-<script src="{{ asset('assets') }}/js/core/popper.min.js"></script>
-<script src="{{ asset('assets') }}/js/core/bootstrap.min.js"></script>
-
-<!-- jQuery UI -->
-<script src="{{ asset('assets') }}/js/plugin/jquery-ui-1.12.1.custom/jquery-ui.min.js"></script>
-<script src="{{ asset('assets') }}/js/plugin/jquery-ui-touch-punch/jquery.ui.touch-punch.min.js"></script>
-
-<!-- jQuery Scrollbar -->
-<script src="{{ asset('assets') }}/js/plugin/jquery-scrollbar/jquery.scrollbar.min.js"></script>
-
-
-<!-- Chart JS -->
-<script src="{{ asset('assets') }}/js/plugin/chart.js/chart.min.js"></script>
-
-<!-- jQuery Sparkline -->
-<script src="{{ asset('assets') }}/js/plugin/jquery.sparkline/jquery.sparkline.min.js"></script>
-
-<!-- Chart Circle -->
-<script src="{{ asset('assets') }}/js/plugin/chart-circle/circles.min.js"></script>
-
-<!-- Datatables -->
-<script src="{{ asset('assets') }}/js/plugin/datatables/datatables.min.js"></script>
-
-<!-- Bootstrap Notify -->
-<script src="{{ asset('assets') }}/js/plugin/bootstrap-notify/bootstrap-notify.min.js"></script>
-
-<!-- jQuery Vector Maps -->
-<script src="{{ asset('assets') }}/js/plugin/jqvmap/jquery.vmap.min.js"></script>
-<script src="{{ asset('assets') }}/js/plugin/jqvmap/maps/jquery.vmap.world.js"></script>
-
-<!-- Sweet Alert -->
-<script src="{{ asset('assets') }}/js/plugin/sweetalert/sweetalert.min.js"></script>
-
-<!-- Atlantis JS -->
-<script src="{{ asset('assets') }}/js/atlantis.min.js"></script>
-
-<!-- Atlantis DEMO methods, don't include it in your project! -->
-<script src="{{ asset('assets') }}/js/setting-demo.js"></script>
-<script src="{{ asset('assets') }}/js/demo.js"></script>
+<script src="{{ asset('assets') }}/js/jquery.min.js"></script>
+<script src="{{ asset('assets') }}/js/popper.min.js"></script>
+<script src="{{ asset('assets') }}/js/moment.min.js"></script>
+<script src="{{ asset('assets') }}/js/bootstrap.min.js"></script>
+<script src="{{ asset('assets') }}/js/daterangepicker.js"></script>
+<script src="{{ asset('assets') }}/js/tinycolor-min.js"></script>
+<script src="{{ asset('assets') }}/js/config.js"></script>
+<script src="{{ asset('assets') }}/js/Chart.min.js"></script>
 <script>
-    $('#lineChart').sparkline([102, 109, 120, 99, 110, 105, 115], {
-        type: 'line',
-        height: '70',
-        width: '100%',
-        lineWidth: '2',
-        lineColor: 'rgba(255, 255, 255, .5)',
-        fillColor: 'rgba(255, 255, 255, .15)'
+    /* defind global options */
+    Chart.defaults.global.defaultFontFamily = base.defaultFontFamily;
+    Chart.defaults.global.defaultFontColor = colors.mutedColor;
+</script>
+<script src="{{ asset('assets') }}/js/gauge.min.js"></script>
+<script src="{{ asset('assets') }}/js/jquery.sparkline.min.js"></script>
+<script src="{{ asset('assets') }}/js/apexcharts.min.js"></script>
+<script src="{{ asset('assets') }}/js/apexcharts.custom.js"></script>
+<script src="{{ asset('assets') }}/js/select2.min.js"></script>
+<script src="{{ asset('assets') }}/js/jquery.validate.min.js"></script>
+<script src="{{ asset('assets') }}/js/jquery.timepicker.js"></script>
+<script src="{{ asset('assets') }}/js/dropzone.min.js"></script>
+<script>
+    $('.select2').select2({
+        theme: 'bootstrap4',
     });
+    $('.select2-multi').select2({
+        multiple: true,
+        theme: 'bootstrap4',
+    });
+    $('.drgpicker').daterangepicker({
+        singleDatePicker: true,
+        timePicker: false,
+        showDropdowns: true,
+        locale: {
+            format: 'MM/DD/YYYY'
+        }
+    });
+    $('.time-input').timepicker({
+        'scrollDefault': 'now',
+        'zindex': '9999' /* fix modal open */
+    });
+    /** date range picker */
+    if ($('.datetimes').length) {
+        $('.datetimes').daterangepicker({
+            timePicker: true,
+            startDate: moment().startOf('hour'),
+            endDate: moment().startOf('hour').add(32, 'hour'),
+            locale: {
+                format: 'M/DD hh:mm A'
+            }
+        });
+    }
+    var start = moment().subtract(29, 'days');
+    var end = moment();
 
-    $('#lineChart2').sparkline([99, 125, 122, 105, 110, 124, 115], {
-        type: 'line',
-        height: '70',
-        width: '100%',
-        lineWidth: '2',
-        lineColor: 'rgba(255, 255, 255, .5)',
-        fillColor: 'rgba(255, 255, 255, .15)'
+    function cb(start, end) {
+        $('#reportrange span').html(start.format('MMMM D, YYYY') + ' - ' + end.format('MMMM D, YYYY'));
+    }
+    $('#reportrange').daterangepicker({
+        startDate: start,
+        endDate: end,
+        ranges: {
+            'Today': [moment(), moment()],
+            'Yesterday': [moment().subtract(1, 'days'), moment().subtract(1, 'days')],
+            'Last 7 Days': [moment().subtract(6, 'days'), moment()],
+            'Last 30 Days': [moment().subtract(29, 'days'), moment()],
+            'This Month': [moment().startOf('month'), moment().endOf('month')],
+            'Last Month': [moment().subtract(1, 'month').startOf('month'), moment().subtract(1, 'month').endOf(
+                'month')]
+        }
+    }, cb);
+    cb(start, end);
+    $('.input-placeholder').mask("00/00/0000", {
+        placeholder: "__/__/____"
     });
+    $('.input-zip').mask('00000-000', {
+        placeholder: "____-___"
+    });
+    $('.input-money').mask("#.##0,00", {
+        reverse: true
+    });
+    $('.input-phoneus').mask('(000) 000-0000');
+    $('.input-mixed').mask('AAA 000-S0S');
+    $('.input-ip').mask('0ZZ.0ZZ.0ZZ.0ZZ', {
+        translation: {
+            'Z': {
+                pattern: /[0-9]/,
+                optional: true
+            }
+        },
+        placeholder: "___.___.___.___"
+    });
+    // editor
+    var editor = document.getElementById('editor');
+    if (editor) {
+        var toolbarOptions = [
+            [{
+                'font': []
+            }],
+            [{
+                'header': [1, 2, 3, 4, 5, 6, false]
+            }],
+            ['bold', 'italic', 'underline', 'strike'],
+            ['blockquote', 'code-block'],
+            [{
+                    'header': 1
+                },
+                {
+                    'header': 2
+                }
+            ],
+            [{
+                    'list': 'ordered'
+                },
+                {
+                    'list': 'bullet'
+                }
+            ],
+            [{
+                    'script': 'sub'
+                },
+                {
+                    'script': 'super'
+                }
+            ],
+            [{
+                    'indent': '-1'
+                },
+                {
+                    'indent': '+1'
+                }
+            ], // outdent/indent
+            [{
+                'direction': 'rtl'
+            }], // text direction
+            [{
+                    'color': []
+                },
+                {
+                    'background': []
+                }
+            ], // dropdown with defaults from theme
+            [{
+                'align': []
+            }],
+            ['clean'] // remove formatting button
+        ];
+        var quill = new Quill(editor, {
+            modules: {
+                toolbar: toolbarOptions
+            },
+            theme: 'snow'
+        });
+    }
+    // Example starter JavaScript for disabling form submissions if there are invalid fields
+    (function() {
+        'use strict';
+        window.addEventListener('load', function() {
+            // Fetch all the forms we want to apply custom Bootstrap validation styles to
+            var forms = document.getElementsByClassName('needs-validation');
+            // Loop over them and prevent submission
+            var validation = Array.prototype.filter.call(forms, function(form) {
+                form.addEventListener('submit', function(event) {
+                    if (form.checkValidity() === false) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                    }
+                    form.classList.add('was-validated');
+                }, false);
+            });
+        }, false);
+    })();
+</script>
+<script>
+    var uptarg = document.getElementById('drag-drop-area');
+    if (uptarg) {
+        var uppy = Uppy.Core().use(Uppy.Dashboard, {
+            inline: true,
+            target: uptarg,
+            proudlyDisplayPoweredByUppy: false,
+            theme: 'dark',
+            width: 770,
+            height: 210,
+            plugins: ['Webcam']
+        }).use(Uppy.Tus, {
+            endpoint: 'https://master.tus.io/files/'
+        });
+        uppy.on('complete', (result) => {
+            console.log('Upload complete! We’ve uploaded these files:', result.successful)
+        });
+    }
+</script>
+<script src="{{ asset('assets') }}/js/apps.js"></script>
+<!-- Global site tag (gtag.js) - Google Analytics -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=UA-56159088-1"></script>
+<script>
+    window.dataLayer = window.dataLayer || [];
 
-    $('#lineChart3').sparkline([105, 103, 123, 100, 95, 105, 115], {
-        type: 'line',
-        height: '70',
-        width: '100%',
-        lineWidth: '2',
-        lineColor: 'rgba(255, 255, 255, .5)',
-        fillColor: 'rgba(255, 255, 255, .15)'
-    });
+    function gtag() {
+        dataLayer.push(arguments);
+    }
+    gtag('js', new Date());
+    gtag('config', 'UA-56159088-1');
 </script>
 
 @stack('scripts')

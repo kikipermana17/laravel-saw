@@ -1,237 +1,282 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="row">
-    <div class="col-md-8">
-        <div class="card">
-            <div class="card-header">
-                <div class="d-flex align-items-center">
-                    <h4 class="card-title">Absensi Hari Ini</h4>
-                </div>
-            </div>
-            <div class="card-body">
-                @if($absensiHariIni)
-                <div class="alert alert-info">
-                    <p>Anda sudah melakukan absensi hari ini:</p>
-                    <ul>
-                        @if($absensiHariIni->waktu_masuk)
-                        <li>Masuk: {{ \Carbon\Carbon::parse($absensiHariIni->waktu_masuk)->format('H:i:s') }}</li>
-                        @endif
-                        @if($absensiHariIni->waktu_keluar)
-                        <li>Keluar: {{ \Carbon\Carbon::parse($absensiHariIni->waktu_keluar)->format('H:i:s') }}</li>
-                        @endif
-                    </ul>
-                </div>
-                @endif
-
-                <div class="row">
-                    <div class="col-md-6">
-                        <div class="form-group">
-                            <button id="btn-masuk" class="btn btn-primary btn-block btn-lg"
-                                    onclick="startAbsen('masuk')"
-                                    {{ $absensiHariIni && $absensiHariIni->waktu_masuk ? 'disabled' : '' }}>
-                                <i class="fas fa-sign-in-alt"></i> Absen Masuk
-                            </button>
-                        </div>
-                    </div>
-                    <div class="col-md-6">
-                        <div class="form-group">
-                            <button id="btn-keluar" class="btn btn-success btn-block btn-lg"
-                                    onclick="startAbsen('keluar')"
-                                    {{ !$absensiHariIni || !$absensiHariIni->waktu_masuk || $absensiHariIni->waktu_keluar ? 'disabled' : '' }}>
-                                <i class="fas fa-sign-out-alt"></i> Absen Keluar
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <div id="absen-section" class="d-none">
-                    <div class="row">
+<div class="col-md-8">
+    <div class="row">
+        <!-- Page header -->
+        <div class="col-md-12">
+            <div class="card shadow mb-4">
+                <div class="card-body">
+                    <div class="row align-items-center">
                         <div class="col-md-6">
-                            <div class="form-group">
-                                <label>Webcam</label>
-                                <div id="my-camera"></div>
-                                <button id="btn-capture" class="btn btn-info btn-block mt-2" onclick="capturePhoto()">
-                                    <i class="fas fa-camera"></i> Ambil Foto
-                                </button>
-                            </div>
+                            <h1 class="h3 mb-0 text-primary">Absensi</h1>
+                            <p class="text-muted">Lakukan absensi dengan face recognition</p>
                         </div>
-                        <div class="col-md-6">
-                            <div class="form-group">
-                                <label>Hasil Foto</label>
-                                <div id="results" class="text-center"></div>
-                                <div id="face-recognition-result" class="mt-2"></div>
-                            </div>
+                        <div class="col-md-6 text-right">
+                            <a href="{{ route('absensi.index') }}" class="btn btn-secondary">
+                                <i class="fe fe-arrow-left fe-16 mr-2"></i>Kembali
+                            </a>
                         </div>
                     </div>
-
-                    <form id="absen-form" method="POST" action="{{ route('absensi.store') }}">
-                        @csrf
-                        <input type="hidden" name="foto" id="foto">
-                        <input type="hidden" name="tipe" id="tipe">
-                        <input type="hidden" name="latitude" id="latitude">
-                        <input type="hidden" name="longitude" id="longitude">
-                        <input type="hidden" name="akurasi" id="akurasi">
-
-                        <div class="form-group">
-                            <label>Lokasi Saat Ini</label>
-                            <div id="location-info" class="alert alert-warning bg-dark text-white">
-                                <i class="fas fa-sync fa-spin"></i> Mendeteksi lokasi...
-                            </div>
-                            <div id="location-validation" class="alert d-none bg-dark text-white"></div>
-                        </div>
-
-                        <div class="form-group">
-                            <button type="submit" id="btn-submit" class="btn btn-primary btn-block" disabled>
-                                <i class="fas fa-paper-plane"></i> Kirim Absensi
-                            </button>
-                        </div>
-                    </form>
                 </div>
             </div>
         </div>
-    </div>
-    <div class="col-md-4">
-        <div class="card">
-            <div class="card-header">
-                <h4 class="card-title">Informasi Lokasi Absen</h4>
+
+        <!-- Status Absensi Hari Ini -->
+        @if($absensiHariIni)
+        <div class="col-md-12">
+            <div class="card shadow border-left-info">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col">
+                            <h6 class="text-uppercase text-info mb-2">Status Absensi Hari Ini</h6>
+                            <p class="mb-0">
+                                @if($absensiHariIni->waktu_masuk && !$absensiHariIni->waktu_keluar)
+                                    Anda sudah absen masuk pada <strong>{{ $absensiHariIni->waktu_masuk }}</strong>
+                                @elseif($absensiHariIni->waktu_masuk && $absensiHariIni->waktu_keluar)
+                                    Anda sudah absen keluar pada <strong>{{ $absensiHariIni->waktu_keluar }}</strong>
+                                @endif
+                            </p>
+                        </div>
+                        <div class="col-auto">
+                            <span class="fe fe-info fe-24 text-info"></span>
+                        </div>
+                    </div>
+                </div>
             </div>
-            <div class="card-body">
-                @if($lokasiAktif->count() > 0)
-                    @foreach($lokasiAktif as $lokasi)
-                    <div class="alert alert-info bg-dark text-white">
-                        <h5>{{ $lokasi->nama }}</h5>
-                        <p>Lat: {{ $lokasi->latitude }}, Lng: {{ $lokasi->longitude }}</p>
-                        <p>Radius: {{ $lokasi->radius_meter }} meter</p>
+        </div>
+        @endif
+
+        <!-- Webcam Section -->
+        <div class="col-md-12">
+            <div class="card shadow">
+                <div class="card-header">
+                    <h4 class="card-title">Face Recognition</h4>
+                </div>
+                <div class="card-body">
+                    <div class="text-center">
+                        <!-- Webcam Container -->
+                        <div id="webcam-container" class="mb-3">
+                            <video id="webcam" autoplay playsinline width="640" height="480" class="rounded border"></video>
+                            <canvas id="canvas" class="d-none"></canvas>
+                        </div>
+
+                        <!-- Capture Button -->
+                        <div class="mb-3">
+                            <button id="capture-btn" class="btn btn-primary btn-lg">
+                                <i class="fe fe-camera fe-16 mr-2"></i>Ambil Foto
+                            </button>
+                            <button id="retake-btn" class="btn btn-secondary btn-lg d-none">
+                                <i class="fe fe-refresh-ccw fe-16 mr-2"></i>Ambil Ulang
+                            </button>
+                        </div>
+
+                        <!-- Captured Image -->
+                        <div id="result-container" class="d-none mb-3">
+                            <img id="captured-image" src="" alt="Captured" class="rounded border" width="320" height="240">
+                        </div>
+
+                        <!-- Recognition Result -->
+                        <div id="recognition-result" class="alert d-none mb-3"></div>
+
+                        <!-- Location Info -->
+                        <div id="location-info" class="alert alert-info mb-3">
+                            <i class="fe fe-map-pin fe-16 mr-2"></i>
+                            <span id="location-text">Mendeteksi lokasi...</span>
+                        </div>
+
+                        <!-- Absensi Form -->
+                        <form id="absensi-form" action="{{ route('absensi.store') }}" method="POST" class="d-none">
+                            @csrf
+                            <input type="hidden" name="foto" id="foto-data">
+                            <input type="hidden" name="latitude" id="latitude">
+                            <input type="hidden" name="longitude" id="longitude">
+                            <input type="hidden" name="akurasi" id="akurasi">
+
+                            <div class="form-group">
+                                <label class="form-label">Tipe Absensi</label>
+                                <div>
+                                    @if(!$absensiHariIni || !$absensiHariIni->waktu_masuk)
+                                    <div class="custom-control custom-radio custom-control-inline">
+                                        <input type="radio" id="masuk" name="tipe" value="masuk" class="custom-control-input" checked>
+                                        <label class="custom-control-label" for="masuk">Masuk</label>
+                                    </div>
+                                    @endif
+
+                                    @if($absensiHariIni && $absensiHariIni->waktu_masuk && !$absensiHariIni->waktu_keluar)
+                                    <div class="custom-control custom-radio custom-control-inline">
+                                        <input type="radio" id="keluar" name="tipe" value="keluar" class="custom-control-input" checked>
+                                        <label class="custom-control-label" for="keluar">Keluar</label>
+                                    </div>
+                                    @endif
+                                </div>
+                            </div>
+
+                            <button type="submit" class="btn btn-success btn-lg" id="submit-btn">
+                                <i class="fe fe-check fe-16 mr-2"></i>Submit Absensi
+                            </button>
+                        </form>
                     </div>
-                    @endforeach
-                @else
-                    <div class="alert alert-warning">
-                        <p>Belum ada lokasi absen yang aktif. Hubungi admin.</p>
-                    </div>
-                @endif
+                </div>
+            </div>
+        </div>
+
+        <!-- Instructions -->
+        <div class="col-md-12 mt-4">
+            <div class="card shadow">
+                <div class="card-header">
+                    <h4 class="card-title">Petunjuk Absensi</h4>
+                </div>
+                <div class="card-body">
+                    <ol>
+                        <li>Pastikan Anda berada dalam area yang ditentukan untuk absensi</li>
+                        <li>Hadapkan wajah ke kamera dengan pencahayaan yang cukup</li>
+                        <li>Klik "Ambil Foto" untuk mengambil gambar wajah</li>
+                        <li>Tunggu hingga sistem mengenali wajah Anda</li>
+                        <li>Pilih tipe absensi dan klik "Submit Absensi"</li>
+                    </ol>
+                </div>
             </div>
         </div>
     </div>
 </div>
 @endsection
 
-@push('styles')
-<style>
-    #my-camera video {
-        width: 100%;
-        border-radius: 5px;
-        border: 2px solid #ddd;
-    }
-    #results img {
-        width: 100%;
-        border-radius: 5px;
-        border: 2px solid #007bff;
-    }
-</style>
-@endpush
-
 @push('scripts')
-<script src="https://cdnjs.cloudflare.com/ajax/libs/webcamjs/1.0.26/webcam.min.js"></script>
 <script>
-    let currentType = '';
-    let currentLocation = null;
-    let lokasiAktif = @json($lokasiAktif);
+    let stream = null;
+    let capturedImage = null;
 
-    function startAbsen(type) {
-        currentType = type;
-        $('#tipe').val(type);
-        $('#absen-section').removeClass('d-none');
-        $('#btn-masuk, #btn-keluar').prop('disabled', true);
+    // Elements
+    const webcam = document.getElementById('webcam');
+    const canvas = document.getElementById('canvas');
+    const captureBtn = document.getElementById('capture-btn');
+    const retakeBtn = document.getElementById('retake-btn');
+    const resultContainer = document.getElementById('result-container');
+    const capturedImageEl = document.getElementById('captured-image');
+    const recognitionResult = document.getElementById('recognition-result');
+    const absensiForm = document.getElementById('absensi-form');
+    const fotoData = document.getElementById('foto-data');
+    const locationText = document.getElementById('location-text');
+    const latitudeInput = document.getElementById('latitude');
+    const longitudeInput = document.getElementById('longitude');
+    const akurasiInput = document.getElementById('akurasi');
 
-        // Initialize webcam
-        Webcam.set({
-            width: 320,
-            height: 240,
-            image_format: 'jpeg',
-            jpeg_quality: 90
-        });
-        Webcam.attach('#my-camera');
-
-        // Get current location
-        getLocation();
-    }
-
-    function capturePhoto() {
-        Webcam.snap(function(data_uri) {
-            $('#results').html('<img src="' + data_uri + '"/>');
-            $('#foto').val(data_uri);
-
-            // Kirim ke API untuk face recognition
-            recognizeFace(data_uri);
-        });
-    }
-
-    function recognizeFace(imageData) {
-        $('#face-recognition-result').html('<div class="alert alert-info"><i class="fas fa-sync fa-spin"></i> Mengenali wajah...</div>');
-
-        $.ajax({
-            url: '{{ route("absensi.recognize") }}',
-            type: 'POST',
-            data: {
-                _token: '{{ csrf_token() }}',
-                image: imageData
-            },
-            success: function(response) {
-                if (response.success) {
-                    $('#face-recognition-result').html('<div class="alert alert-success"><i class="fas fa-check-circle"></i> Wajah dikenali (' + (response.face.probability * 100).toFixed(2) + '%)</div>');
-
-                    // Cek lokasi sebelum mengaktifkan tombol submit
-                    if (currentLocation && validateLocation(currentLocation.latitude, currentLocation.longitude)) {
-                        $('#btn-submit').prop('disabled', false);
-                    }
-                } else {
-                    $('#face-recognition-result').html('<div class="alert alert-danger"><i class="fas fa-times-circle"></i> ' + response.message + '</div>');
-                    $('#btn-submit').prop('disabled', true);
+    // Initialize webcam
+    async function initWebcam() {
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({
+                video: {
+                    width: 640,
+                    height: 480,
+                    facingMode: 'user'
                 }
-            },
-            error: function() {
-                $('#face-recognition-result').html('<div class="alert alert-danger"><i class="fas fa-times-circle"></i> Error saat mengenali wajah</div>');
-                $('#btn-submit').prop('disabled', true);
-            }
-        });
+            });
+            webcam.srcObject = stream;
+        } catch (err) {
+            console.error('Error accessing webcam:', err);
+            recognitionResult.className = 'alert alert-danger';
+            recognitionResult.innerHTML = 'Tidak dapat mengakses kamera. Pastikan Anda memberikan izin akses kamera.';
+            recognitionResult.classList.remove('d-none');
+        }
     }
 
+    // Capture image
+    captureBtn.addEventListener('click', () => {
+        const context = canvas.getContext('2d');
+        canvas.width = webcam.videoWidth;
+        canvas.height = webcam.videoHeight;
+        context.drawImage(webcam, 0, 0, canvas.width, canvas.height);
+
+        capturedImage = canvas.toDataURL('image/jpeg');
+        capturedImageEl.src = capturedImage;
+
+        // Show result container
+        resultContainer.classList.remove('d-none');
+        captureBtn.classList.add('d-none');
+        retakeBtn.classList.remove('d-none');
+
+        // Recognize face
+        recognizeFace(capturedImage);
+    });
+
+    // Retake photo
+    retakeBtn.addEventListener('click', () => {
+        resultContainer.classList.add('d-none');
+        captureBtn.classList.remove('d-none');
+        retakeBtn.classList.add('d-none');
+        recognitionResult.classList.add('d-none');
+        absensiForm.classList.add('d-none');
+    });
+
+    // Recognize face
+    async function recognizeFace(imageData) {
+        recognitionResult.className = 'alert alert-info';
+        recognitionResult.innerHTML = '<i class="fe fe-loader fe-spin mr-2"></i>Mengenali wajah...';
+        recognitionResult.classList.remove('d-none');
+
+        try {
+            const response = await fetch('{{ route("absensi.recognize") }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                },
+                body: JSON.stringify({ image: imageData })
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+                recognitionResult.className = 'alert alert-success';
+                recognitionResult.innerHTML = `
+                    <i class="fe fe-check-circle mr-2"></i>
+                    Wajah dikenali! Probabilitas: ${(result.face.probability * 100).toFixed(2)}%
+                `;
+                fotoData.value = imageData;
+                absensiForm.classList.remove('d-none');
+            } else {
+                recognitionResult.className = 'alert alert-danger';
+                recognitionResult.innerHTML = `
+                    <i class="fe fe-x-circle mr-2"></i>
+                    ${result.message}
+                `;
+            }
+        } catch (error) {
+            recognitionResult.className = 'alert alert-danger';
+            recognitionResult.innerHTML = `
+                <i class="fe fe-x-circle mr-2"></i>
+                Error: ${error.message}
+            `;
+        }
+    }
+
+    // Get current location
     function getLocation() {
         if (navigator.geolocation) {
             navigator.geolocation.getCurrentPosition(
-                function(position) {
-                    currentLocation = {
-                        latitude: position.coords.latitude,
-                        longitude: position.coords.longitude,
-                        accuracy: position.coords.accuracy
-                    };
+                (position) => {
+                    const lat = position.coords.latitude;
+                    const lng = position.coords.longitude;
+                    const accuracy = position.coords.accuracy;
 
-                    $('#latitude').val(currentLocation.latitude);
-                    $('#longitude').val(currentLocation.longitude);
-                    $('#akurasi').val(currentLocation.accuracy);
+                    latitudeInput.value = lat;
+                    longitudeInput.value = lng;
+                    akurasiInput.value = accuracy;
 
-                    // Validasi lokasi
-                    validateLocation(currentLocation.latitude, currentLocation.longitude);
+                    locationText.innerHTML = `
+                        <strong>Lokasi terdeteksi:</strong>
+                        Lat: ${lat.toFixed(6)}, Lng: ${lng.toFixed(6)}
+                        (Akurasi: ${accuracy.toFixed(2)} meter)
+                    `;
                 },
-                function(error) {
-                    let errorMessage = 'Error mendapatkan lokasi: ';
-                    switch(error.code) {
-                        case error.PERMISSION_DENIED:
-                            errorMessage += 'Izin ditolak';
-                            break;
-                        case error.POSITION_UNAVAILABLE:
-                            errorMessage += 'Lokasi tidak tersedia';
-                            break;
-                        case error.TIMEOUT:
-                            errorMessage += 'Timeout';
-                            break;
-                        default:
-                            errorMessage += 'Error tidak diketahui';
-                    }
-
-                    $('#location-info').html('<i class="fas fa-times-circle"></i> ' + errorMessage);
-                    showLocationError(errorMessage);
+                (error) => {
+                    console.error('Error getting location:', error);
+                    locationText.innerHTML = `
+                        <strong>Error:</strong> Tidak dapat mengakses lokasi.
+                        Pastikan GPS aktif dan izin lokasi diberikan.
+                    `;
+                    locationText.className = 'alert alert-warning';
                 },
                 {
                     enableHighAccuracy: true,
@@ -240,183 +285,15 @@
                 }
             );
         } else {
-            const errorMessage = 'Geolocation tidak didukung browser ini';
-            $('#location-info').html('<i class="fas fa-times-circle"></i> ' + errorMessage);
-            showLocationError(errorMessage);
+            locationText.innerHTML = '<strong>Error:</strong> Browser tidak mendukung geolocation.';
+            locationText.className = 'alert alert-warning';
         }
     }
 
-    function validateLocation(lat, lng) {
-        if (lokasiAktif.length === 0) {
-            $('#location-info').html('<i class="fas fa-check-circle text-success"></i> Lokasi ditemukan, tetapi tidak ada zona aktif');
-            $('#location-validation').removeClass('d-none alert-danger alert-success').addClass('alert-warning').html('Tidak ada zona aktif. Hubungi admin.');
-            $('#btn-submit').prop('disabled', false);
-            return true;
-        }
-
-        let dalamZona = false;
-        let lokasiTerdekat = null;
-        let jarakTerdekat = null;
-
-        // Hitung jarak ke setiap lokasi aktif
-        for (let lokasi of lokasiAktif) {
-            const jarak = calculateDistance(lat, lng, lokasi.latitude, lokasi.longitude);
-
-            if (jarakTerdekat === null || jarak < jarakTerdekat) {
-                jarakTerdekat = jarak;
-                lokasiTerdekat = lokasi;
-            }
-
-            if (jarak <= lokasi.radius_meter) {
-                dalamZona = true;
-                break;
-            }
-        }
-
-        if (dalamZona) {
-            $('#location-info').html(
-                '<i class="fas fa-check-circle text-success"></i> Lokasi valid: ' +
-                lat.toFixed(6) + ', ' + lng.toFixed(6) +
-                ' (Akurasi: ±' + Math.round(currentLocation.accuracy) + 'm)'
-            );
-            $('#location-validation').removeClass('d-none alert-danger alert-warning').addClass('alert-success').html(
-                '<i class="fas fa-check-circle"></i> Anda berada dalam zona absensi yang diizinkan.'
-            );
-            $('#btn-submit').prop('disabled', false);
-            return true;
-        } else {
-            const jarakFormatted = Math.round(jarakTerdekat);
-            $('#location-info').html(
-                '<i class="fas fa-exclamation-circle text-danger"></i> Lokasi: ' +
-                lat.toFixed(6) + ', ' + lng.toFixed(6) +
-                ' (Akurasi: ±' + Math.round(currentLocation.accuracy) + 'm)'
-            );
-            $('#location-validation').removeClass('d-none alert-success alert-warning').addClass('alert-danger').html(
-                `<i class="fas fa-exclamation-circle"></i> Anda berada di luar zona absensi. Jarak ke "${lokasiTerdekat.nama}" sekitar ${jarakFormatted} m (batas ${lokasiTerdekat.radius_meter} m).`
-            );
-
-            // Tampilkan SweetAlert untuk peringatan lokasi
-            showLocationWarning(lokasiTerdekat, jarakFormatted);
-
-            $('#btn-submit').prop('disabled', true);
-            return false;
-        }
-    }
-
-    function calculateDistance(lat1, lon1, lat2, lon2) {
-        const R = 6371000; // Radius bumi dalam meter
-        const dLat = deg2rad(lat2 - lat1);
-        const dLon = deg2rad(lon2 - lon1);
-
-        const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
-                 Math.cos(deg2rad(lat1)) * Math.cos(deg2rad(lat2)) *
-                 Math.sin(dLon/2) * Math.sin(dLon/2);
-
-        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
-        const distance = R * c; // Jarak dalam meter
-
-        return distance;
-    }
-
-    function deg2rad(deg) {
-        return deg * (Math.PI/180);
-    }
-
-    function showLocationWarning(lokasi, jarak) {
-        swal({
-            title: 'Lokasi Tidak Valid!',
-            html: `
-                <div class="alert alert-danger">
-                    <p><i class="fas fa-exclamation-triangle"></i> Anda berada di luar zona absensi yang diizinkan.</p>
-                    <p><strong>Lokasi terdekat:</strong> ${lokasi.nama}</p>
-                    <p><strong>Jarak:</strong> ${jarak} m (Batas: ${lokasi.radius_meter} m)</p>
-                    <p><strong>Koordinat lokasi:</strong><br>
-                    Lat: ${lokasi.latitude}<br>
-                    Lng: ${lokasi.longitude}</p>
-                </div>
-                <p class="text-muted">Silakan pindah ke dalam zona absensi yang ditentukan untuk dapat melakukan absensi.</p>
-            `,
-            type: 'error',
-            buttonsStyling: false,
-            confirmButtonText: 'Mengerti',
-            confirmButtonClass: 'btn btn-danger',
-            animation: false
-        });
-    }
-
-    function showLocationError(message) {
-        swal({
-            title: 'Error Lokasi!',
-            text: message,
-            type: 'error',
-            buttonsStyling: false,
-            confirmButtonText: 'Mengerti',
-            confirmButtonClass: 'btn btn-danger'
-        });
-    }
-
-    // Handle form submission
-    $('#absen-form').on('submit', function(e) {
-        e.preventDefault();
-
-        if (!currentLocation) {
-            swal({
-                title: 'Lokasi Belum Terdeteksi',
-                text: 'Silakan tunggu hingga lokasi terdeteksi atau refresh halaman.',
-                type: 'warning',
-                buttonsStyling: false,
-                confirmButtonText: 'Mengerti',
-                confirmButtonClass: 'btn btn-warning'
-            });
-            return;
-        }
-
-        if (!$('#foto').val()) {
-            swal({
-                title: 'Foto Belum Diambil',
-                text: 'Silakan ambil foto terlebih dahulu.',
-                type: 'warning',
-                buttonsStyling: false,
-                confirmButtonText: 'Mengerti',
-                confirmButtonClass: 'btn btn-warning'
-            });
-            return;
-        }
-
-        // Validasi lokasi terakhir sebelum submit
-        if (!validateLocation(currentLocation.latitude, currentLocation.longitude)) {
-            return;
-        }
-
-        // Show loading
-        $('#btn-submit').html('<i class="fas fa-sync fa-spin"></i> Mengirim...').prop('disabled', true);
-
-        // Submit form
-        this.submit();
+    // Initialize
+    document.addEventListener('DOMContentLoaded', () => {
+        initWebcam();
+        getLocation();
     });
-
-    // Handle error messages dari controller (jika ada)
-    @if($errors->any())
-        swal({
-            title: 'Error!',
-            text: '{{ $errors->first() }}',
-            type: 'error',
-            buttonsStyling: false,
-            confirmButtonText: 'Mengerti',
-            confirmButtonClass: 'btn btn-danger'
-        });
-    @endif
-
-    // Handle success messages
-    @if(session('success'))
-        swal({
-            title: 'Berhasil!',
-            text: '{{ session('success') }}',
-            type: 'success',
-            buttonsStyling: false,
-            confirmButtonText: 'Mengerti',
-            confirmButtonClass: 'btn btn-success'
-        });
-    @endif
 </script>
 @endpush

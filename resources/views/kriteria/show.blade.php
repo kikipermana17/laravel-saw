@@ -1,62 +1,107 @@
 @extends('layouts.app')
 
-@section('title', 'Detail Kriteria Penilaian')
-
 @section('content')
-<div class="card">
-    <div class="card-header">
-        <div class="d-flex justify-content-between align-items-center">
-            <h5 class="card-title mb-0">Detail Kriteria: {{ $kriteria->nama }}</h5>
-            <div>
-                <a href="{{ route('kriteria.index') }}" class="btn btn-secondary btn-sm">
-                    <i class="fas fa-arrow-left"></i> Kembali
-                </a>
-                <a href="{{ route('kriteria.edit', $kriteria->id) }}" class="btn btn-warning btn-sm">
-                    <i class="fas fa-edit"></i> Edit
-                </a>
-            </div>
-        </div>
-    </div>
-    <div class="card-body">
-        <div class="row">
-            <div class="col-md-6">
-                <dl class="row mb-0">
-                    <dt class="col-sm-4">Nama Kriteria</dt>
-                    <dd class="col-sm-8">{{ $kriteria->nama }}</dd>
-
-                    <dt class="col-sm-4">Bobot</dt>
-                    <dd class="col-sm-8">{{ $kriteria->bobot * 100 }}%</dd>
-
-                    <dt class="col-sm-4">Jenis</dt>
-                    <dd class="col-sm-8">
-                        @if($kriteria->type == 'benefit')
-                        <span class="badge bg-success">Benefit</span>
-                        @else
-                        <span class="badge bg-warning">Cost</span>
-                        @endif
-                    </dd>
-                </dl>
-            </div>
-            <div class="col-md-6">
-                <dl class="row mb-0">
-                    <dt class="col-sm-4">Dibuat Pada</dt>
-                    <dd class="col-sm-8">{{ $kriteria->created_at->format('d F Y H:i') }}</dd>
-
-                    <dt class="col-sm-4">Diupdate Pada</dt>
-                    <dd class="col-sm-8">{{ $kriteria->updated_at->format('d F Y H:i') }}</dd>
-                </dl>
+<div class="col-md-8">
+    <div class="row">
+        <!-- Page header -->
+        <div class="col-md-12">
+            <div class="card shadow mb-4">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-md-6">
+                            <h1 class="h3 mb-0 text-primary">Detail Kriteria</h1>
+                            <p class="text-muted">Informasi lengkap kriteria</p>
+                        </div>
+                        <div class="col-md-6 text-right">
+                            <a href="{{ route('kriteria.index') }}" class="btn btn-secondary">
+                                <i class="fe fe-arrow-left fe-16 mr-2"></i>Kembali
+                            </a>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
 
-        {{-- @if($kriteria->description)
-        <hr>
-        <div class="mb-0">
-            <h6>Deskripsi</h6>
-            <div class="border p-3 rounded bg-light">
-                {{ $kriteria->description }}
+        <!-- Kriteria Details -->
+        <div class="col-md-12">
+            <div class="card shadow">
+                <div class="card-header">
+                    <h4 class="card-title">{{ $kriteria->nama }}</h4>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <table class="table table-borderless">
+                                <tr>
+                                    <th width="40%">Nama Kriteria</th>
+                                    <td>{{ $kriteria->nama }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Bobot</th>
+                                    <td>
+                                        <span class="badge badge-primary badge-pill">
+                                            {{ number_format($kriteria->bobot, 3) }}
+                                        </span>
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+                        <div class="col-md-6">
+                            <table class="table table-borderless">
+                                <tr>
+                                    <th width="40%">Persentase</th>
+                                    <td>
+                                        <span class="badge badge-light">
+                                            {{ number_format($kriteria->bobot * 100, 1) }}%
+                                        </span>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>Tipe</th>
+                                    <td>
+                                        <span class="badge badge-{{ $kriteria->type == 'benefit' ? 'success' : 'danger' }}">
+                                            {{ ucfirst($kriteria->type) }}
+                                        </span>
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Progress Bar -->
+                    <div class="mt-4">
+                        <label class="form-label">Kontribusi Bobot</label>
+                        <div class="progress" style="height: 20px;">
+                            <div class="progress-bar bg-primary"
+                                 role="progressbar"
+                                 style="width: {{ $kriteria->bobot * 100 }}%"
+                                 aria-valuenow="{{ $kriteria->bobot * 100 }}"
+                                 aria-valuemin="0"
+                                 aria-valuemax="100">
+                                {{ number_format($kriteria->bobot * 100, 1) }}%
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="mt-4 pt-3 border-top">
+                        <a href="{{ route('kriteria.edit', $kriteria->id) }}" class="btn btn-warning">
+                            <i class="fe fe-edit fe-16 mr-2"></i>Edit Kriteria
+                        </a>
+                        <form action="{{ route('kriteria.destroy', $kriteria->id) }}"
+                              method="POST"
+                              class="d-inline"
+                              onsubmit="return confirm('Apakah Anda yakin ingin menghapus kriteria ini?')">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="btn btn-danger">
+                                <i class="fe fe-trash-2 fe-16 mr-2"></i>Hapus Kriteria
+                            </button>
+                        </form>
+                    </div>
+                </div>
             </div>
         </div>
-        @endif --}}
     </div>
 </div>
 @endsection
