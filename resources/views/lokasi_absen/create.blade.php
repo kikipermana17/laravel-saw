@@ -1,84 +1,115 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="row">
-    <div class="col-md-8">
-        <div class="card">
-            <div class="card-header">
-                <div class="d-flex align-items-center">
-                    <h4 class="card-title">Tambah Lokasi Absen Baru</h4>
+<div class="col-md-8">
+    <div class="row">
+        <!-- Page header -->
+        <div class="col-md-12">
+            <div class="card shadow mb-4">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-md-6">
+                            <h1 class="h3 mb-0 text-primary">Tambah Lokasi Absen</h1>
+                            <p class="text-muted">Tambah zona lokasi baru untuk absensi</p>
+                        </div>
+                        <div class="col-md-6 text-right">
+                            <a href="{{ route('lokasi-absen.index') }}" class="btn btn-secondary">
+                                <i class="fe fe-arrow-left fe-16 mr-2"></i>Kembali
+                            </a>
+                        </div>
+                    </div>
                 </div>
             </div>
-            <div class="card-body">
-                <form method="post" action="{{ route('lokasi-absen.store') }}">
-                    @csrf
-                    <div class="row">
-                        <div class="col-md-12">
-                            <div class="form-group form-group-default">
-                                <label>Nama Lokasi</label>
-                                <input type="text" class="form-control" name="nama" value="{{ old('nama') }}" required>
+        </div>
+
+        <!-- Form -->
+        <div class="col-md-12">
+            <div class="card shadow">
+                <div class="card-body">
+                    <form action="{{ route('lokasi-absen.store') }}" method="POST">
+                        @csrf
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="nama">Nama Lokasi *</label>
+                                    <input type="text" class="form-control @error('nama') is-invalid @enderror"
+                                           id="nama" name="nama" value="{{ old('nama') }}"
+                                           placeholder="Masukkan nama lokasi" required>
+                                    @error('nama')
+                                        <div class="invalid-feedback">{{ $message }}</div>
+                                    @enderror
+                                </div>
                             </div>
-                        </div>
-                    </div>
-                    <div class="row">
-                        <div class="col-md-12">
-                            <div class="form-group form-group-default">
-                                <label>Deskripsi (Opsional)</label>
-                                <textarea class="form-control" name="deskripsi" rows="3">{{ old('deskripsi') }}</textarea>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="row">
-                        <div class="col-md-6">
-                            <div class="form-group form-group-default">
-                                <label>Latitude</label>
-                                <input type="number" step="any" class="form-control" name="latitude" value="{{ old('latitude') }}" required>
-                                <small class="form-text text-muted">Contoh: -6.946534041561845</small>
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="form-group form-group-default">
-                                <label>Longitude</label>
-                                <input type="number" step="any" class="form-control" name="longitude" value="{{ old('longitude') }}" required>
-                                <small class="form-text text-muted">Contoh: 107.59384425246257</small>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="row">
-                        <div class="col-md-6">
-                            <div class="form-group form-group-default">
-                                <label>Radius (meter)</label>
-                                <input type="number" class="form-control" name="radius_meter" value="{{ old('radius_meter', 100) }}" min="10" max="10000" required>
-                                <small class="form-text text-muted">Min: 10m, Max: 10000m</small>
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="form-group form-group-default">
-                                <div class="form-check mt-3">
-                                    <label class="form-check-label">
-                                        <input class="form-check-input" type="checkbox" name="aktif" value="1" checked>
-                                        <span class="form-check-sign">Aktif</span>
-                                    </label>
+
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="radius_meter">Radius (meter) *</label>
+                                    <input type="number" class="form-control @error('radius_meter') is-invalid @enderror"
+                                           id="radius_meter" name="radius_meter" value="{{ old('radius_meter', 100) }}"
+                                           min="10" max="10000" required>
+                                    @error('radius_meter')
+                                        <div class="invalid-feedback">{{ $message }}</div>
+                                    @enderror
+                                    <small class="form-text text-muted">Jarak maksimum dalam meter (10-10000 m)</small>
                                 </div>
                             </div>
                         </div>
-                    </div>
-                    <div class="text-right mt-3">
-                        <a href="{{ route('lokasi-absen.index') }}" class="btn btn-danger">Batal</a>
-                        <button type="submit" class="btn btn-primary">Simpan</button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-4">
-        <div class="card">
-            <div class="card-header">
-                <h4 class="card-title">Informasi</h4>
-            </div>
-            <div class="card-body">
-                <p>Pastikan koordinat lokasi yang dimasukkan sudah tepat. Anda dapat menggunakan Google Maps untuk mendapatkan nilai latitude dan longitude yang akurat.</p>
-                <p>Radius menentukan seberapa jauh karyawan dapat melakukan absen dari titik pusat lokasi.</p>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="latitude">Latitude *</label>
+                                    <input type="number" step="any" class="form-control @error('latitude') is-invalid @enderror"
+                                           id="latitude" name="latitude" value="{{ old('latitude') }}"
+                                           placeholder="Contoh: -6.208763" required>
+                                    @error('latitude')
+                                        <div class="invalid-feedback">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="longitude">Longitude *</label>
+                                    <input type="number" step="any" class="form-control @error('longitude') is-invalid @enderror"
+                                           id="longitude" name="longitude" value="{{ old('longitude') }}"
+                                           placeholder="Contoh: 106.845599" required>
+                                    @error('longitude')
+                                        <div class="invalid-feedback">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="deskripsi">Deskripsi</label>
+                            <textarea class="form-control @error('deskripsi') is-invalid @enderror"
+                                      id="deskripsi" name="deskripsi" rows="3"
+                                      placeholder="Deskripsi lokasi (opsional)">{{ old('deskripsi') }}</textarea>
+                            @error('deskripsi')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        <div class="form-group">
+                            <div class="custom-control custom-switch">
+                                <input type="checkbox" class="custom-control-input" id="aktif" name="aktif" value="1" checked>
+                                <label class="custom-control-label" for="aktif">Aktif</label>
+                            </div>
+                            <small class="form-text text-muted">Lokasi aktif dapat digunakan untuk absensi</small>
+                        </div>
+
+                        <div class="form-group">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fe fe-save fe-16 mr-2"></i>Simpan Lokasi
+                            </button>
+                            <a href="{{ route('lokasi-absen.index') }}" class="btn btn-secondary">
+                                Batal
+                            </a>
+                        </div>
+                    </form>
+                </div>
             </div>
         </div>
     </div>

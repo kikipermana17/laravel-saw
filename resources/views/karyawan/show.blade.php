@@ -1,117 +1,179 @@
 @extends('layouts.app')
 
-@section('title', 'Detail Karyawan')
-
 @section('content')
-<div class="card">
-    <div class="card-header">
-        <div class="d-flex justify-content-between align-items-center">
-            <h5 class="card-title mb-0">Detail Karyawan: {{ $karyawan->name }}</h5>
-            <div>
-                <a href="{{ route('karyawan.index') }}" class="btn btn-secondary btn-sm">
-                    <i class="fas fa-arrow-left"></i> Kembali
-                </a>
-                <a href="{{ route('karyawan.edit', $karyawan->id) }}" class="btn btn-warning btn-sm">
-                    <i class="fas fa-edit"></i> Edit
-                </a>
-            </div>
-        </div>
-    </div>
-    <div class="card-body">
-        <div class="row">
-            <div class="col-md-6">
-                <dl class="row mb-0">
-                    <dt class="col-sm-4">Nama Lengkap</dt>
-                    <dd class="col-sm-8">{{ $karyawan->name }}</dd>
-
-                    <dt class="col-sm-4">Email</dt>
-                    <dd class="col-sm-8">{{ $karyawan->email }}</dd>
-
-                    <dt class="col-sm-4">Role</dt>
-                    <dd class="col-sm-8">
-                        <span class="badge bg-secondary">{{ ucfirst($karyawan->role) }}</span>
-                    </dd>
-
-                    <dt class="col-sm-4">Tanggal Bergabung</dt>
-                    <dd class="col-sm-8">{{ $karyawan->created_at }}</dd>
-                </dl>
-            </div>
-            <div class="col-md-6">
-                <div class="mb-4">
-                    <h6>Statistik Kehadiran (30 Hari Terakhir)</h6>
-                    <div class="progress bg-dark text-white" style="height: 20px;">
-                        @php
-                            $totalHari = 30;
-                            $absenHarian = $kehadiran['hadir'] ?? 0;
-                            $persentase = ($absenHarian / $totalHari) * 100;
-                        @endphp
-                        <div class="progress-bar bg-success text-white" role="progressbar" 
-                            style="width: {{ $persentase }}%" 
-                            aria-valuenow="{{ $persentase }}" 
-                            aria-valuemin="0" aria-valuemax="100">
-                            {{ round($persentase) }}% ({{ $absenHarian }}/{{ $totalHari }})
+<div class="col-md-10">
+    <div class="row">
+        <!-- Page header -->
+        <div class="col-md-12">
+            <div class="card shadow mb-4">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-md-6">
+                            <h1 class="h3 mb-0 text-primary">Detail Karyawan</h1>
+                            <p class="text-muted">Informasi lengkap karyawan</p>
                         </div>
-                    </div>
-                    <div class="mt-2">
-                        <span class="badge bg-success text-white">Hadir: {{ $kehadiran['hadir'] ?? 0 }}</span>
-                        <span class="badge bg-info text-white">Izin: {{ $kehadiran['izin'] ?? 0 }}</span>
-                        <span class="badge bg-warning text-white">Sakit: {{ $kehadiran['sakit'] ?? 0 }}</span>
-                        <span class="badge bg-primary text-white">Cuti: {{ $kehadiran['cuti'] ?? 0 }}</span>
-                        <span class="badge bg-danger text-white">Alpha: {{ $kehadiran['alpha'] ?? 0 }}</span>
+                        <div class="col-md-6 text-right">
+                            <a href="{{ route('karyawan.index') }}" class="btn btn-secondary">
+                                <i class="fe fe-arrow-left fe-16 mr-2"></i>Kembali
+                            </a>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
 
-        <hr>
+        <!-- Profile Card -->
+        <div class="col-md-4">
+            <div class="card shadow">
+                <div class="card-body text-center">
+                    <div class="avatar avatar-xxl mb-3">
+                        <img src="{{ asset('assets/avatars/face-1.jpg') }}" alt="..." class="avatar-img rounded-circle">
+                    </div>
+                    <h3>{{ $karyawan->name }}</h3>
+                    <p class="text-muted">{{ $karyawan->jabatan ?? '-' }}</p>
 
-        <h6>Penilaian Kinerja Terakhir</h6>
-        @if($kinerja->count() > 0)
-        <div class="table-responsive">
-            <table class="table table-dark">
-                <thead>
-                    <tr>
-                        <th>Tanggal</th>
-                        <th>Kinerja</th>
-                        <th>Kerjasama</th>
-                        <th>Evaluator</th>
-                        <th>Komentar</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach($kinerja as $score)
-                    <tr>
-                        <td>{{ $score->tanggal_evaluasi->format('d/m/Y') }}</td>
-                        <td>
-                            <div class="progress" style="height: 20px;">
-                                <div class="progress-bar bg-success" role="progressbar" 
-                                    style="width: {{ $score->nilai_kinerja }}%" 
-                                    aria-valuenow="{{ $score->nilai_kinerja }}" 
-                                    aria-valuemin="0" aria-valuemax="100">
-                                    {{ $score->nilai_kinerja }}
-                                </div>
-                            </div>
-                        </td>
-                        <td>
-                            <div class="progress" style="height: 20px;">
-                                <div class="progress-bar bg-info" role="progressbar" 
-                                    style="width: {{ $score->nilai_kerjasama }}%" 
-                                    aria-valuenow="{{ $score->nilai_kerjasama }}" 
-                                    aria-valuemin="0" aria-valuemax="100">
-                                    {{ $score->nilai_kerjasama }}
-                                </div>
-                            </div>
-                        </td>
-                        <td>{{ $score->evaluator->name }}</td>
-                        <td>{{ $score->keterangan ?? '-' }}</td>
-                    </tr>
-                    @endforeach
-                </tbody>
-            </table>
+                    <div class="mb-3">
+                        <span class="badge badge-{{ $karyawan->role == 'admin' ? 'danger' : ($karyawan->role == 'manager' ? 'warning' : 'info') }} badge-pill">
+                            {{ ucfirst($karyawan->role) }}
+                        </span>
+                        <span class="badge badge-{{ $karyawan->status_aktif ? 'success' : 'secondary' }} badge-pill">
+                            {{ $karyawan->status_aktif ? 'Aktif' : 'Nonaktif' }}
+                        </span>
+                    </div>
+
+                    <div class="mt-4">
+                        <a href="{{ route('karyawan.edit', $karyawan->id) }}" class="btn btn-warning btn-sm">
+                            <i class="fe fe-edit fe-12 mr-1"></i>Edit
+                        </a>
+                        <form action="{{ route('karyawan.destroy', $karyawan->id) }}"
+                              method="POST"
+                              class="d-inline"
+                              onsubmit="return confirm('Apakah Anda yakin ingin menghapus karyawan ini?')">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="btn btn-danger btn-sm">
+                                <i class="fe fe-trash-2 fe-12 mr-1"></i>Hapus
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
         </div>
-        @else
-        <div class="alert alert-info bg-dark text-white">Belum ada data penilaian kinerja.</div>
-        @endif
+
+        <!-- Details Card -->
+        <div class="col-md-8">
+            <div class="card shadow">
+                <div class="card-header">
+                    <h4 class="card-title">Informasi Pribadi</h4>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <table class="table table-borderless">
+                                <tr>
+                                    <th width="40%">NIP</th>
+                                    <td>{{ $karyawan->nip }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Email</th>
+                                    <td>{{ $karyawan->email }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Departemen</th>
+                                    <td>{{ $karyawan->departemen ?? '-' }}</td>
+                                </tr>
+                            </table>
+                        </div>
+                        <div class="col-md-6">
+                            <table class="table table-borderless">
+                                <tr>
+                                    <th width="40%">Jabatan</th>
+                                    <td>{{ $karyawan->jabatan ?? '-' }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Role</th>
+                                    <td>
+                                        <span class="badge badge-{{ $karyawan->role == 'admin' ? 'danger' : ($karyawan->role == 'manager' ? 'warning' : 'info') }}">
+                                            {{ ucfirst($karyawan->role) }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>Status</th>
+                                    <td>
+                                        <span class="badge badge-{{ $karyawan->status_aktif ? 'success' : 'secondary' }}">
+                                            {{ $karyawan->status_aktif ? 'Aktif' : 'Nonaktif' }}
+                                        </span>
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Kehadiran Stats -->
+            <div class="card shadow mt-4">
+                <div class="card-header">
+                    <h4 class="card-title">Statistik Kehadiran</h4>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-3">
+                            <h3 class="text-primary">{{ $kehadiran['hadir'] ?? 0 }}</h3>
+                            <small class="text-muted">Hadir</small>
+                        </div>
+                        <div class="col-3">
+                            <h3 class="text-warning">{{ $kehadiran['terlambat'] ?? 0 }}</h3>
+                            <small class="text-muted">Terlambat</small>
+                        </div>
+                        <div class="col-3">
+                            <h3 class="text-info">{{ $kehadiran['izin'] ?? 0 }}</h3>
+                            <small class="text-muted">Izin</small>
+                        </div>
+                        <div class="col-3">
+                            <h3 class="text-danger">{{ $kehadiran['alpa'] ?? 0 }}</h3>
+                            <small class="text-muted">Alpa</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Performance -->
+            @if($kinerja->count() > 0)
+            <div class="card shadow mt-4">
+                <div class="card-header">
+                    <h4 class="card-title">Kinerja Terbaru</h4>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Tanggal</th>
+                                    <th>Nilai</th>
+                                    <th>Keterangan</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($kinerja as $item)
+                                    <tr>
+                                        <td>{{ $item->tanggal_evaluasi->format('d/m/Y') }}</td>
+                                        <td>
+                                            <span class="badge badge-{{ $item->nilai >= 80 ? 'success' : ($item->nilai >= 60 ? 'warning' : 'danger') }}">
+                                                {{ $item->nilai }}
+                                            </span>
+                                        </td>
+                                        <td>{{ $item->keterangan ?? '-' }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            @endif
+        </div>
     </div>
 </div>
 @endsection

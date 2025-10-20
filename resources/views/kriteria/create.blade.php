@@ -1,58 +1,139 @@
 @extends('layouts.app')
 
 @section('content')
-    <div class="container">
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <h3>Tambah Kriteria</h3>
-            <a href="{{ route('kriteria.index') }}" class="btn btn-secondary">Kembali</a>
-        </div>
-
-        @if ($errors->any())
-            <div class="alert alert-danger">
-                <ul class="mb-0">
-                    @foreach ($errors->all() as $e)
-                        <li>{{ $e }}</li>
-                    @endforeach
-                </ul>
-            </div>
-        @endif
-
-        @php($total = $total ?? \App\Models\Kriteria::sum('bobot'))
-        @if ($total >= 1)
-            <div class="alert alert-danger">
-                Total bobot sudah 1.0 (100%). Ubah bobot yang sudah ada sebelum menambah kriteria baru.
-            </div>
-        @else
-            <div class="alert alert-info">
-                Sisa kapasitas bobot: <strong>{{ number_format((1 - $total) * 100, 2) }}%</strong>.
-            </div>
-        @endif
-
-        <form method="POST" action="{{ route('kriteria.store') }}">
-            @csrf
-            <div class="card">
+<div class="col-md-8">
+    <div class="row">
+        <!-- Page header -->
+        <div class="col-md-12">
+            <div class="card shadow mb-4">
                 <div class="card-body">
-                    <div class="mb-3">
-                        <label class="form-label">Nama</label>
-                        <input type="text" name="nama" class="form-control" placeholder="mis. kehadiran" required>
-                        <div class="form-text">Gunakan nama yang konsisten dengan SAWController (kehadiran, kedisiplinan,
-                            ...).</div>
+                    <div class="row align-items-center">
+                        <div class="col-md-6">
+                            <h1 class="h3 mb-0 text-primary">Tambah Kriteria</h1>
+                            <p class="text-muted">Tambahkan kriteria penilaian baru</p>
+                        </div>
+                        <div class="col-md-6 text-right">
+                            <a href="{{ route('kriteria.index') }}" class="btn btn-secondary">
+                                <i class="fe fe-arrow-left fe-16 mr-2"></i>Kembali
+                            </a>
+                        </div>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label">Tipe</label>
-                        <select name="type" class="form-select" required>
-                            <option value="benefit">Benefit</option>
-                            <option value="cost">Cost</option>
-                        </select>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Bobot (0–1)</label>
-                        <input type="number" name="bobot" step="0.0001" min="0.0001" max="1"
-                            class="form-control" required>
-                    </div>
-                    <button class="btn btn-primary">Simpan</button>
                 </div>
             </div>
-        </form>
+        </div>
+
+        <!-- Bobot Info -->
+        <div class="col-md-12">
+            <div class="card shadow border-left-info">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col">
+                            <h6 class="text-uppercase text-info mb-2">Informasi Bobot</h6>
+                            <p class="mb-0">
+                                Total bobot saat ini: <strong>{{ number_format($total * 100, 1) }}%</strong>
+                                ({{ number_format($total, 3) }})
+                            </p>
+                            <small class="text-muted">
+                                Sisa bobot yang dapat dialokasikan: <strong>{{ number_format((1.0 - $total) * 100, 1) }}%</strong>
+                            </small>
+                        </div>
+                        <div class="col-auto">
+                            <span class="fe fe-info fe-24 text-info"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Form -->
+        <div class="col-md-12">
+            <div class="card shadow">
+                <div class="card-body">
+                    <form action="{{ route('kriteria.store') }}" method="POST">
+                        @csrf
+
+                        <div class="form-group">
+                            <label for="nama" class="form-label">Nama Kriteria <span class="text-danger">*</span></label>
+                            <input type="text"
+                                   class="form-control @error('nama') is-invalid @enderror"
+                                   id="nama"
+                                   name="nama"
+                                   value="{{ old('nama') }}"
+                                   placeholder="Masukkan nama kriteria"
+                                   required>
+                            @error('nama')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        <div class="form-group">
+                            <label for="bobot" class="form-label">Bobot <span class="text-danger">*</span></label>
+                            <input type="number"
+                                   class="form-control @error('bobot') is-invalid @enderror"
+                                   id="bobot"
+                                   name="bobot"
+                                   value="{{ old('bobot') }}"
+                                   step="0.001"
+                                   min="0.001"
+                                   max="1.0"
+                                   placeholder="0.000"
+                                   required>
+                            <small class="form-text text-muted">
+                                Nilai antara 0.001 hingga 1.000. Total semua bobot tidak boleh melebihi 1.000
+                            </small>
+                            @error('bobot')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        <div class="form-group">
+                            <label for="type" class="form-label">Tipe Kriteria <span class="text-danger">*</span></label>
+                            <select class="form-control @error('type') is-invalid @enderror"
+                                    id="type"
+                                    name="type"
+                                    required>
+                                <option value="">Pilih Tipe</option>
+                                <option value="benefit" {{ old('type') == 'benefit' ? 'selected' : '' }}>Benefit</option>
+                                <option value="cost" {{ old('type') == 'cost' ? 'selected' : '' }}>Cost</option>
+                            </select>
+                            <small class="form-text text-muted">
+                                <strong>Benefit:</strong> Semakin tinggi nilai semakin baik |
+                                <strong>Cost:</strong> Semakin rendah nilai semakin baik
+                            </small>
+                            @error('type')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        <div class="form-group mt-4">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fe fe-save fe-16 mr-2"></i>Simpan Kriteria
+                            </button>
+                            <a href="{{ route('kriteria.index') }}" class="btn btn-secondary">
+                                <i class="fe fe-x fe-16 mr-2"></i>Batal
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
     </div>
+</div>
 @endsection
+
+@push('scripts')
+<script>
+    // Real-time bobot calculation
+    document.getElementById('bobot').addEventListener('input', function() {
+        const bobot = parseFloat(this.value) || 0;
+        const currentTotal = {{ $total }};
+        const newTotal = currentTotal + bobot;
+
+        if (newTotal > 1.0) {
+            this.classList.add('is-invalid');
+        } else {
+            this.classList.remove('is-invalid');
+        }
+    });
+</script>
+@endpush

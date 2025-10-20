@@ -18,11 +18,11 @@ class PengajuanCutiController extends Controller
         if ($user->role == 'admin' || $user->role == 'manager') {
             $pengajuanCutis = PengajuanCuti::with(['user', 'disetujui'])
                 ->orderBy('created_at', 'desc')
-                ->paginate(10);
+                ->get();
         } else {
             $pengajuanCutis = PengajuanCuti::where('user_id', $user->id)
                 ->orderBy('created_at', 'desc')
-                ->paginate(10);
+                ->get();
         }
 
         return view('cuti.index', compact('pengajuanCutis'));
@@ -75,9 +75,9 @@ class PengajuanCutiController extends Controller
 
     public function approve(Request $request, PengajuanCuti $pengajuanCuti)
     {
-        if (!Auth::user()->role == 'manager') {
-            abort(403, 'Unauthorized');
-        }
+        // if (!Auth::user()->role == 'manager') {
+        //     abort(403, 'Unauthorized');
+        // }
 
         $pengajuanCuti->update([
             'status' => 'disetujui',
@@ -102,7 +102,7 @@ class PengajuanCutiController extends Controller
         //             'keterangan' => $pengajuanCuti->alasan
         //         ]
         //     );
-            
+
         //     $date->addDay();
         // }
 
@@ -116,9 +116,9 @@ class PengajuanCutiController extends Controller
             'alasan_penolakan' => 'required|string|max:500',
         ]);
 
-        if (!Auth::user()->role == 'manager') {
-            abort(403);
-        }
+        // if (!Auth::user()->role == 'manager') {
+        //     abort(403);
+        // }
 
         $pengajuanCuti->update([
             'status' => 'ditolak',
@@ -213,7 +213,7 @@ class PengajuanCutiController extends Controller
                     ]
                 );
             }
-            
+
             $date->addDay();
         }
     }
@@ -230,7 +230,7 @@ class PengajuanCutiController extends Controller
                 ->whereNull('waktu_masuk')
                 ->whereNull('waktu_keluar')
                 ->delete();
-            
+
             $date->addDay();
         }
     }

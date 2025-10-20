@@ -1,100 +1,185 @@
 @extends('layouts.app')
 
-@section('title', 'Detail Pengajuan Cuti/Izin')
-
 @section('content')
-<div class="card">
-    <div class="card-header d-flex justify-content-between align-items-center">
-        <h5 class="card-title mb-0">Detail Pengajuan Cuti/Izin</h5>
-        <div class="card-tools">
-            <a href="{{ route('cuti.index') }}" class="btn btn-secondary">
-                <i class="fas fa-arrow-left"></i> Kembali
-            </a>
-        </div>
-    </div>
-    <div class="card-body">
-        <div class="row">
-            <div class="col-md-6">
-                <dl class="row text-white">
-                    <dt class="col-sm-4">Nama Karyawan</dt>
-                    <dd class="col-sm-8">:&ensp;{{ $pengajuanCuti->user->name}}</dd>
-
-                    <dt class="col-sm-4">Tanggal Mulai</dt>
-                    {{-- <dd class="col-sm-8">{{ $pengajuanCuti->tanggal_mulai->format('d/m/Y') }}</dd> --}}
-                    <dd class="col-sm-8">:&ensp;{{ \Carbon\Carbon::parse($pengajuanCuti->tanggal_mulai)->format('d/m/Y') }}</dd>
-                    {{-- {{ \Carbon\Carbon::parse($user->from_date)->format('d/m/Y')}} --}}
-
-                    <dt class="col-sm-4">Tanggal Selesai</dt>
-                    {{-- <dd class="col-sm-8">{{ $pengajuanCuti->tanggal_selesai }}</dd> --}}
-                    <dd class="col-sm-8">:&ensp;{{ \Carbon\Carbon::parse($pengajuanCuti->tanggal_selesai)->format('d/m/Y') }}</dd>
-
-                    <dt class="col-sm-4">Jumlah Hari</dt>
-                    <dd class="col-sm-8">:&ensp;{{ \Carbon\Carbon::parse($pengajuanCuti->tanggal_mulai)->diffInDays($pengajuanCuti->tanggal_selesai) + 1 }} hari</dd>
-                    {{-- <dd class="col-sm-8">{{ $pengajuanCuti->tanggal_mulai + 1 }} hari</dd> --}}
-
-                    <dt class="col-sm-4">Jenis</dt>
-                    <dd class="col-sm-8">
-                        @if($pengajuanCuti->type == 'cuti')
-                        :&ensp;<span class="badge bg-info">Cuti</span>
-                        @elseif($pengajuanCuti->type == 'izin')
-                        :&ensp;<span class="badge bg-primary">Izin</span>
-                        @else
-                        :&ensp;<span class="badge bg-warning">Sakit</span>
-                        @endif
-                    </dd>
-                </dl>
+<div class="col-md-8">
+    <div class="row">
+        <!-- Page header -->
+        <div class="col-md-12">
+            <div class="card shadow mb-4">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-md-6">
+                            <h1 class="h3 mb-0 text-primary">Detail Pengajuan</h1>
+                            <p class="text-muted">Informasi lengkap pengajuan cuti/izin</p>
+                        </div>
+                        <div class="col-md-6 text-right">
+                            <a href="{{ route('cuti.index') }}" class="btn btn-secondary">
+                                <i class="fe fe-arrow-left fe-16 mr-2"></i>Kembali
+                            </a>
+                        </div>
+                    </div>
+                </div>
             </div>
-            <div class="col-md-6">
-                <dl class="row text-white">
-                    <dt class="col-sm-4">Status</dt>
-                    <dd class="col-sm-8">
-                        @if($pengajuanCuti->status == 'menunggu')
-                        :&ensp;<span class="badge bg-secondary">Menunggu</span>
-                        @elseif($pengajuanCuti->status == 'disetujui')
-                        :&ensp;<span class="badge bg-success">Disetujui</span>
-                        @else
-                        :&ensp;<span class="badge bg-danger">Ditolak</span>
-                        @endif
-                    </dd>
+        </div>
 
-                    @if($pengajuanCuti->status != 'menunggu')
-                    <dt class="col-sm-4">Disetujui Oleh</dt>
-                    <dd class="col-sm-8">:&ensp;{{ $pengajuanCuti->disetujui->name }}</dd>
+        <!-- Detail Information -->
+        <div class="col-md-12">
+            <div class="card shadow">
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <table class="table table-borderless">
+                                <tr>
+                                    <th width="40%">Karyawan</th>
+                                    <td>{{ $pengajuanCuti->user->name }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Tanggal Mulai</th>
+                                    <td>{{ \Carbon\Carbon::parse($pengajuanCuti->tanggal_mulai)->format('d M Y') }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Tanggal Selesai</th>
+                                    <td>{{ \Carbon\Carbon::parse($pengajuanCuti->tanggal_selesai)->format('d M Y') }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Durasi</th>
+                                    <td>
+                                        @php
+                                            $start = \Carbon\Carbon::parse($pengajuanCuti->tanggal_mulai);
+                                            $end = \Carbon\Carbon::parse($pengajuanCuti->tanggal_selesai);
+                                            $duration = $start->diffInDays($end) + 1;
+                                        @endphp
+                                        {{ $duration }} hari
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+                        <div class="col-md-6">
+                            <table class="table table-borderless">
+                                <tr>
+                                    <th width="40%">Jenis</th>
+                                    <td>
+                                        <span class="badge badge-{{
+                                            $pengajuanCuti->type == 'cuti' ? 'primary' :
+                                            ($pengajuanCuti->type == 'izin' ? 'info' : 'warning')
+                                        }}">
+                                            {{ ucfirst($pengajuanCuti->type) }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>Status</th>
+                                    <td>
+                                        <span class="badge badge-{{
+                                            $pengajuanCuti->status == 'disetujui' ? 'success' :
+                                            ($pengajuanCuti->status == 'ditolak' ? 'danger' :
+                                            ($pengajuanCuti->status == 'menunggu' ? 'warning' : 'secondary'))
+                                        }}">
+                                            {{ ucfirst($pengajuanCuti->status) }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>Tanggal Pengajuan</th>
+                                    <td>{{ $pengajuanCuti->created_at->format('d M Y H:i') }}</td>
+                                </tr>
+                                @if($pengajuanCuti->status != 'menunggu')
+                                <tr>
+                                    <th>Tanggal Persetujuan</th>
+                                    <td>{{ $pengajuanCuti->updated_at->format('d M Y H:i') }}</td>
+                                </tr>
+                                @endif
+                            </table>
+                        </div>
+                    </div>
 
-                    <dt class="col-sm-4">Tanggal Persetujuan</dt>
-                    {{-- <dd class="col-sm-8">{{ $pengajuanCuti->updated_at }}</dd> --}}
-                    <dd class="col-sm-8">:&ensp;{{ \Carbon\Carbon::parse($pengajuanCuti->updated_at)->format('d/m/Y H:i') }}</dd>
+                    <div class="row mt-3">
+                        <div class="col-md-12">
+                            <h5>Alasan</h5>
+                            <div class="border rounded p-3 bg-light">
+                                {{ $pengajuanCuti->alasan }}
+                            </div>
+                        </div>
+                    </div>
+
+                    @if($pengajuanCuti->status == 'ditolak' && $pengajuanCuti->alasan_penolakan)
+                    <div class="row mt-3">
+                        <div class="col-md-12">
+                            <h5 class="text-danger">Alasan Penolakan</h5>
+                            <div class="border rounded p-3 bg-light">
+                                {{ $pengajuanCuti->alasan_penolakan }}
+                            </div>
+                        </div>
+                    </div>
                     @endif
 
-                    @if($pengajuanCuti->status == 'ditolak')
-                    <dt class="col-sm-4">Alasan Penolakan</dt>
-                    <dd class="col-sm-8">:&ensp;{{ $pengajuanCuti->alasan_penolakan ?? '-' }}</dd>
+                    @if($pengajuanCuti->dokumen_pendukung)
+                    <div class="row mt-3">
+                        <div class="col-md-12">
+                            <h5>Dokumen Pendukung</h5>
+                            <a href="{{ asset('storage/' . $pengajuanCuti->dokumen_pendukung) }}"
+                               target="_blank" class="btn btn-outline-primary">
+                                <i class="fe fe-download fe-16 mr-2"></i>Download Dokumen
+                            </a>
+                        </div>
+                    </div>
                     @endif
-                </dl>
+
+                    <!-- Action Buttons -->
+                    <div class="row mt-4">
+                        <div class="col-md-12 text-right">
+                            @if($pengajuanCuti->status == 'menunggu' && $pengajuanCuti->user_id == auth()->id())
+                            <a href="{{ route('cuti.edit', $pengajuanCuti->id) }}" class="btn btn-warning">
+                                <i class="fe fe-edit fe-16 mr-2"></i>Edit
+                            </a>
+                            @endif
+
+                            @if((Auth::user()->role == 'admin' || Auth::user()->role == 'manager') && $pengajuanCuti->status == 'menunggu')
+                            <form action="{{ route('cuti.disetujui', $pengajuanCuti->id) }}" method="POST" class="d-inline">
+                                @csrf
+                                <button type="submit" class="btn btn-success">
+                                    <i class="fe fe-check fe-16 mr-2"></i>Setujui
+                                </button>
+                            </form>
+
+                            <button type="button" class="btn btn-danger" data-toggle="modal" data-target="#rejectModal">
+                                <i class="fe fe-x fe-16 mr-2"></i>Tolak
+                            </button>
+                            @endif
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
-
-        <div class="mt-4 text-white">
-            <h6>Alasan Pengajuan</h6>
-            <div class="p-3 rounded bg-dark text-white">
-                {{ $pengajuanCuti->alasan }}
-            </div>
-        </div>
-
-        @if($pengajuanCuti->status == 'menunggu' && $pengajuanCuti->user_id == auth()->id())
-        <div class="mt-4">
-            <a href="{{ route('cuti.edit', $pengajuanCuti->id) }}" class="btn btn-warning">
-                <i class="fas fa-edit"></i> Edit
-            </a>
-            <form action="{{ route('cuti.destroy', $pengajuanCuti->id) }}" method="POST" class="d-inline">
-                @csrf
-                @method('DELETE')
-                <button type="submit" class="btn btn-danger" onclick="return confirm('Apakah Anda yakin ingin menghapus pengajuan ini?')">
-                    <i class="fas fa-trash"></i> Hapus
-                </button>
-            </form>
-        </div>
-        @endif
     </div>
 </div>
+
+<!-- Reject Modal -->
+@if((Auth::user()->role == 'admin' || Auth::user()->role == 'manager') && $pengajuanCuti->status == 'menunggu')
+<div class="modal fade" id="rejectModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Tolak Pengajuan</h5>
+                <button type="button" class="close" data-dismiss="modal">
+                    <span>&times;</span>
+                </button>
+            </div>
+            <form action="{{ route('cuti.ditolak', $pengajuanCuti->id) }}" method="POST">
+                @csrf
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="alasan_penolakan">Alasan Penolakan *</label>
+                        <textarea class="form-control" id="alasan_penolakan" name="alasan_penolakan" rows="3" required placeholder="Masukkan alasan penolakan"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-danger">Tolak</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+@endif
 @endsection

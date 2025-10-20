@@ -1,293 +1,147 @@
-{{-- @extends('layouts.app')
-
-@section('title', 'Dashboard Karyawan')
-
-@section('halaman', 'Dashboard Karyawan')
-
-@section('content')
-<div class="container">
-    <div class="mt-2 mb-4">
-		<h2 class="text-white pb-2"><i class="fas fa-tachometer-alt me-2"></i>&ensp;Dashboard, {{ Auth::user()->role }}!</h2>
-	</div>
-
-    <div class="row mb-4">
-        <div class="col-md-4">
-            <div class="card bg-primary text-white">
-                <div class="card-body text-center">
-                    <h5>Status Absensi Hari Ini</h5>
-                    @if($absensiHariIni)
-                        @if($absensiHariIni->waktu_masuk && $absensiHariIni->waktu_keluar)
-                            <i class="fas fa-check-circle fa-3x mb-2"></i>
-                            <p class="mb-0">Sudah Lengkap</p>
-                        @elseif($absensiHariIni->waktu_masuk)
-                            <i class="fas fa-clock fa-3x mb-2"></i>
-                            <p class="mb-0">Sudah Masuk</p>
-                        @else
-                            <i class="fas fa-times-circle fa-3x mb-2"></i>
-                            <p class="mb-0">Belum Absen</p>
-                        @endif
-                    @else
-                        <i class="fas fa-times-circle fa-3x mb-2"></i>
-                        <p class="mb-0">Belum Absen</p>
-                    @endif
-                </div>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="card bg-success text-white">
-                <div class="card-body text-center">
-                    <h5>Absensi Bulan Ini</h5>
-                    <i class="fas fa-calendar-alt fa-3x mb-2"></i>
-                    <h3>{{ $totalAbseniBulanIni }}</h3>
-                    <p class="mb-0">Hari</p>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="row">
-        <div class="col-md-6">
-            <div class="card">
-                <div class="card-header">
-                    <h5 class="mb-0">Absensi Cepat</h5>
-                </div>
-                <div class="card-body text-center">
-                    @if($absensiHariIni)
-                        @if(!$absensiHariIni->waktu_masuk)
-                            <a href="{{ route('absensi.create') }}" class="btn btn-success btn-lg mb-2">
-                                <i class="fas fa-sign-in-alt me-2"></i>&ensp;Absen Masuk
-                            </a>
-                        @elseif(!$absensiHariIni->waktu_keluar)
-                            <a href="{{ route('absensi.create') }}" class="btn btn-warning btn-lg mb-2">
-                                <i class="fas fa-sign-out-alt me-2"></i>&ensp;Absen Keluar
-                            </a>
-                        @else
-                            <div class="alert alert-success bg-dark text-white">
-                                <i class="fas fa-check-circle me-2"></i>
-                                &ensp;Absensi hari ini sudah lengkap
-                            </div>
-                        @endif
-                    @else
-                        <a href="{{ route('absensi.create') }}" class="btn btn-success btn-lg mb-2">
-                            <i class="fas fa-sign-in-alt me-2"></i>&ensp;Absen Masuk
-                        </a>
-                    @endif
-                    
-                    @if($absensiHariIni && $absensiHariIni->waktu_masuk)
-                        <div class="mt-3">
-                            <small class="text-white">
-                                Masuk: {{ $absensiHariIni->waktu_masuk->format('H:i') }}
-                                @if($absensiHariIni->status === 'terlambat')
-                                    <span class="badge bg-warning text-dark">Terlambat</span>
-                                @endif
-                            </small>
-                        </div>
-                    @endif
-                    
-                    @if($absensiHariIni && $absensiHariIni->waktu_keluar)
-                        <div class="mt-2">
-                            <small class="text-white">
-                                Keluar: {{ $absensiHariIni->waktu_keluar->format('H:i') }}
-                            </small>
-                        </div>
-                    @endif
-                </div>
-            </div>
-        </div>
-        <div class="col-md-6">
-            <div class="card">
-                <div class="card-header">
-                    <h5 class="mb-0">Menu Karyawan</h5>
-                </div>
-                <div class="card-body">
-                    <div class="list-group list-group-flush">
-                        <a href="{{ route('absensi.index') }}" class="list-group-item text-white list-group-item-action">
-                            <i class="fas fa-history me-2"></i>&ensp;Riwayat Absensi
-                        </a>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-@endsection --}}
-
 @extends('layouts.app')
 
-@section('title', 'Dashboard Karyawan')
-
-@section('halaman', 'Dashboard Karyawan')
-
 @section('content')
-<div class="container">
-    <div class="mt-2 mb-4">
-		<h2 class="text-white pb-2"><i class="fas fa-tachometer-alt me-2"></i>&ensp;Dashboard, {{ Auth::user()->role }}!</h2>
-	</div>
-
-    {{-- Cek jika user sedang dalam masa cuti --}}
-    @php
-        $cutiAktif = App\Models\PengajuanCuti::where('user_id', auth()->id())
-            ->where('status', 'disetujui')
-            ->where('tanggal_mulai', '<=', now()->format('Y-m-d'))
-            ->where('tanggal_selesai', '>=', now()->format('Y-m-d'))
-            ->first();
-    @endphp
-
-    @if($cutiAktif)
-        <div class="row mb-4">
-            <div class="col-md-12">
-                <div class="alert alert-info bg-info text-white">
-                    <i class="fas fa-info-circle me-2"></i>
-                    <strong>Informasi:</strong> Anda sedang dalam masa {{ ucfirst($cutiAktif->type) }} 
-                    dari tanggal {{ $cutiAktif->tanggal_mulai->format('d/m/Y') }} 
-                    sampai {{ $cutiAktif->tanggal_selesai->format('d/m/Y') }}.
-                </div>
-            </div>
-        </div>
-    @endif
-
-    <div class="row mb-4">
-        <div class="col-md-4">
-            <div class="card bg-primary text-white">
-                <div class="card-body text-center">
-                    <h5>Status Absensi Hari Ini</h5>
-                    @if($cutiAktif)
-                        <i class="fas fa-umbrella-beach fa-3x mb-2"></i>
-                        <p class="mb-0">Sedang {{ ucfirst($cutiAktif->type) }}</p>
-                    @elseif($absensiHariIni)
-                        @if($absensiHariIni->waktu_masuk && $absensiHariIni->waktu_keluar)
-                            <i class="fas fa-check-circle fa-3x mb-2"></i>
-                            <p class="mb-0">Sudah Lengkap</p>
-                        @elseif($absensiHariIni->waktu_masuk)
-                            <i class="fas fa-clock fa-3x mb-2"></i>
-                            <p class="mb-0">Sudah Masuk</p>
-                        @else
-                            <i class="fas fa-times-circle fa-3x mb-2"></i>
-                            <p class="mb-0">Belum Absen</p>
-                        @endif
-                    @else
-                        <i class="fas fa-times-circle fa-3x mb-2"></i>
-                        <p class="mb-0">Belum Absen</p>
-                    @endif
-                </div>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="card bg-success text-white">
-                <div class="card-body text-center">
-                    <h5>Absensi Bulan Ini</h5>
-                    <i class="fas fa-calendar-alt fa-3x mb-2"></i>
-                    <h3>{{ $totalAbseniBulanIni }}</h3>
-                    <p class="mb-0">Hari</p>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="card bg-warning text-white">
-                <div class="card-body text-center">
-                    <h5>Status Cuti/Izin</h5>
-                    @php
-                        $cutiMenunggu = App\Models\PengajuanCuti::where('user_id', auth()->id())
-                            ->where('status', 'menunggu')
-                            ->count();
-                    @endphp
-                    @if($cutiAktif)
-                        <i class="fas fa-umbrella-beach fa-3x mb-2"></i>
-                        <p class="mb-0">Sedang {{ ucfirst($cutiAktif->type) }}</p>
-                        <small>Sampai {{ $cutiAktif->tanggal_selesai->format('d/m/Y') }}</small>
-                    @elseif($cutiMenunggu > 0)
-                        <i class="fas fa-clock fa-3x mb-2"></i>
-                        <h3>{{ $cutiMenunggu }}</h3>
-                        <p class="mb-0">Menunggu Persetujuan</p>
-                    @else
-                        <i class="fas fa-check-circle fa-3x mb-2"></i>
-                        <p class="mb-0">Tidak Ada</p>
-                    @endif
-                </div>
-            </div>
-        </div>
-    </div>
-
+<div class="col-md-12">
     <div class="row">
-        <div class="col-md-6">
-            <div class="card">
+        <!-- Header -->
+        <div class="col-md-12">
+            <div class="card shadow mb-4">
                 <div class="card-header">
-                    <h5 class="mb-0">Absensi Cepat</h5>
-                </div>
-                <div class="card-body text-center">
-                    @if($cutiAktif)
-                        <div class="alert alert-info bg-dark text-white">
-                            <i class="fas fa-umbrella-beach me-2"></i>
-                            &ensp;Anda sedang dalam masa {{ ucfirst($cutiAktif->type) }}
-                            <br>
-                            <small>{{ $cutiAktif->tanggal_mulai->format('d/m/Y') }} - {{ $cutiAktif->tanggal_selesai->format('d/m/Y') }}</small>
-                        </div>
-                    @elseif($absensiHariIni)
-                        @if(!$absensiHariIni->waktu_masuk)
-                            <a href="{{ route('absensi.create') }}" class="btn btn-success btn-lg mb-2">
-                                <i class="fas fa-sign-in-alt me-2"></i>&ensp;Absen Masuk
-                            </a>
-                        @elseif(!$absensiHariIni->waktu_keluar)
-                            <a href="{{ route('absensi.create') }}" class="btn btn-warning btn-lg mb-2">
-                                <i class="fas fa-sign-out-alt me-2"></i>&ensp;Absen Keluar
-                            </a>
-                        @else
-                            <div class="alert alert-success bg-dark text-white">
-                                <i class="fas fa-check-circle me-2"></i>
-                                &ensp;Absensi hari ini sudah lengkap
-                            </div>
-                        @endif
-                    @else
-                        <a href="{{ route('absensi.create') }}" class="btn btn-success btn-lg mb-2">
-                            <i class="fas fa-sign-in-alt me-2"></i>&ensp;Absen Masuk
-                        </a>
-                    @endif
-                    
-                    @if($absensiHariIni && $absensiHariIni->waktu_masuk)
-                        <div class="mt-3">
-                            <small class="text-white">
-                                Masuk: {{ $absensiHariIni->waktu_masuk->format('H:i') }}
-                                @if($absensiHariIni->status === 'terlambat')
-                                    <span class="badge bg-warning text-dark">Terlambat</span>
-                                @endif
-                            </small>
-                        </div>
-                    @endif
-                    
-                    @if($absensiHariIni && $absensiHariIni->waktu_keluar)
-                        <div class="mt-2">
-                            <small class="text-white">
-                                Keluar: {{ $absensiHariIni->waktu_keluar->format('H:i') }}
-                            </small>
-                        </div>
-                    @endif
+                    <strong class="card-title">Dashboard Karyawan</strong>
                 </div>
             </div>
         </div>
+
+        <!-- Statistik Cards -->
         <div class="col-md-6">
-            <div class="card">
+            <div class="card shadow mb-4">
+                <div class="card-body text-center">
+                    <div class="mb-3">
+                        <i class="fe fe-calendar fe-32 text-primary"></i>
+                    </div>
+                    <h3 class="card-title">{{ $totalAbseniBulanIni }}</h3>
+                    <p class="text-muted">Total Absensi Bulan Ini</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card shadow mb-4">
+                <div class="card-body text-center">
+                    <div class="mb-3">
+                        @if($absensiHariIni)
+                            @if($absensiHariIni->status == 'hadir')
+                                <i class="fe fe-check-circle fe-32 text-success"></i>
+                            @elseif($absensiHariIni->status == 'terlambat')
+                                <i class="fe fe-clock fe-32 text-warning"></i>
+                            @else
+                                <i class="fe fe-x-circle fe-32 text-danger"></i>
+                            @endif
+                        @else
+                            <i class="fe fe-help-circle fe-32 text-secondary"></i>
+                        @endif
+                    </div>
+                    <h4 class="card-title">
+                        @if($absensiHariIni)
+                            {{ ucfirst($absensiHariIni->status) }}
+                        @else
+                            Belum Absen
+                        @endif
+                    </h4>
+                    <p class="text-muted">Status Hari Ini</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Detail Absensi Hari Ini -->
+        <div class="col-md-12">
+            <div class="card shadow">
                 <div class="card-header">
-                    <h5 class="mb-0">Menu Karyawan</h5>
+                    <strong class="card-title">Detail Absensi Hari Ini</strong>
                 </div>
                 <div class="card-body">
-                    <div class="list-group list-group-flush">
-                        <a href="{{ route('absensi.index') }}" class="list-group-item text-white list-group-item-action">
-                            <i class="fas fa-history me-2"></i>&ensp;Riwayat Absensi
+                    @if($absensiHariIni)
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <tbody>
+                                <tr>
+                                    <td><strong>Tanggal</strong></td>
+                                    <td>{{ \Carbon\Carbon::parse($absensiHariIni->tanggal)->format('d F Y') }}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Status</strong></td>
+                                    <td>
+                                        @if($absensiHariIni->status == 'hadir')
+                                            <span class="badge badge-success">Hadir</span>
+                                        @elseif($absensiHariIni->status == 'terlambat')
+                                            <span class="badge badge-warning">Terlambat</span>
+                                        @elseif($absensiHariIni->status == 'izin')
+                                            <span class="badge badge-info">Izin</span>
+                                        @elseif($absensiHariIni->status == 'sakit')
+                                            <span class="badge badge-secondary">Sakit</span>
+                                        @else
+                                            <span class="badge badge-danger">Alpa</span>
+                                        @endif
+                                    </td>
+                                </tr>
+                                @if($absensiHariIni->jam_masuk)
+                                <tr>
+                                    <td><strong>Jam Masuk</strong></td>
+                                    <td>{{ \Carbon\Carbon::parse($absensiHariIni->jam_masuk)->format('H:i') }}</td>
+                                </tr>
+                                @endif
+                                @if($absensiHariIni->jam_keluar)
+                                <tr>
+                                    <td><strong>Jam Keluar</strong></td>
+                                    <td>{{ \Carbon\Carbon::parse($absensiHariIni->jam_keluar)->format('H:i') }}</td>
+                                </tr>
+                                @endif
+                                @if($absensiHariIni->keterangan)
+                                <tr>
+                                    <td><strong>Keterangan</strong></td>
+                                    <td>{{ $absensiHariIni->keterangan }}</td>
+                                </tr>
+                                @endif
+                            </tbody>
+                        </table>
+                    </div>
+                    @else
+                    <div class="text-center py-4">
+                        <i class="fe fe-clock fe-48 text-muted mb-3"></i>
+                        <h4 class="text-muted">Belum Melakukan Absensi Hari Ini</h4>
+                        <p class="text-muted">Silakan lakukan absensi melalui menu Absensi</p>
+                        <a href="{{ route('absensi.create') }}" class="btn btn-primary mt-2">
+                            <i class="fe fe-user-check mr-2"></i>Absen Sekarang
                         </a>
-                        <a href="{{ route('cuti.index') }}" class="list-group-item text-white list-group-item-action">
-                            <i class="fas fa-calendar-plus me-2"></i>&ensp;Pengajuan Cuti/Izin
-                        </a>
-                        @if($cutiMenunggu > 0)
-                            <div class="list-group-item text-white list-group-item-action bg-warning">
-                                <i class="fas fa-clock me-2"></i>&ensp;{{ $cutiMenunggu }} Pengajuan Menunggu
-                            </div>
-                        @endif
-                        {{-- <a href="{{ route('penilaian.index') }}" class="list-group-item list-group-item-action">
-                            <i class="fas fa-star me-2"></i>Penilaian Kinerja
-                        </a>
-                        <a href="{{ route('saw.index') }}" class="list-group-item list-group-item-action">
-                            <i class="fas fa-trophy me-2"></i>Ranking Karyawan
-                        </a> --}}
+                    </div>
+                    @endif
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="col-md-12 mt-4">
+            <div class="card shadow">
+                <div class="card-header">
+                    <strong class="card-title">Quick Actions</strong>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <a href="{{ route('absensi.create') }}" class="btn btn-primary btn-block">
+                                <i class="fe fe-user-check mr-2"></i>Absensi
+                            </a>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <a href="{{ route('absensi.index') }}" class="btn btn-info btn-block">
+                                <i class="fe fe-list mr-2"></i>Riwayat Absensi
+                            </a>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <a href="{{ route('cuti.create') }}" class="btn btn-warning btn-block">
+                                <i class="fe fe-calendar mr-2"></i>Ajukan Cuti
+                            </a>
+                        </div>
                     </div>
                 </div>
             </div>
