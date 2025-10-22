@@ -101,7 +101,7 @@
                   <i class="fe fe-award mr-3 text-primary"></i> SAW Karyawan Terbaik
                 </a>
                 <a class="list-group-item list-group-item-action d-flex align-items-center" href="{{ route('lokasi-absen.index') }}">
-                  <i class="fe fe-map-pin mr-3 text-primary"></i> Lokasi Absen
+                  <i class="fe fe-map-pin mr-3 text-primary"></i> Lokasi Presensi
                 </a>
               </div>
               @guest
@@ -129,7 +129,7 @@
               <div class="feature-icon mb-3"><i class="fe fe-user-check text-primary"></i></div>
               <h5>Presensi Wajah</h5>
               <p class="text-muted mb-3">Deteksi wajah otomatis untuk presensi harian—cepat & akurat.</p>
-              <a href="{{ route('absensi.create') }}" class="small text-primary">Mulai absen <i class="fe fe-arrow-right"></i></a>
+              <a href="{{ route('absensi.create') }}" class="small text-primary">Mulai presensi <i class="fe fe-arrow-right"></i></a>
             </div>
           </div>
         </div>
@@ -159,7 +159,7 @@
             <div class="card-body">
               <div class="feature-icon mb-3"><i class="fe fe-map-pin text-primary"></i></div>
               <h5>Lokasi Absen</h5>
-              <p class="text-muted mb-3">Kunci lokasi (geofencing) saat absen untuk menghindari kecurangan.</p>
+              <p class="text-muted mb-3">Kunci lokasi (geofencing) saat presensi untuk menghindari kecurangan.</p>
               <a href="{{ route('lokasi-absen.index') }}" class="small text-primary">Atur zona <i class="fe fe-arrow-right"></i></a>
             </div>
           </div>
@@ -201,7 +201,7 @@
               <div class="step-badge bg-primary text-white mr-3">1</div>
               <div>
                 <h6 class="mb-1">Presensi Wajah</h6>
-                <p class="text-muted mb-0">Staf melakukan absen dengan face recognition & lokasi.</p>
+                <p class="text-muted mb-0">Staf melakukan presensi dengan face recognition & lokasi.</p>
               </div>
             </div>
           </div>
