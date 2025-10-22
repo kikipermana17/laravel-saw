@@ -33,7 +33,7 @@
             <li class="nav-item">
                 <a class="nav-link" href="{{ route('absensi.index') }}">
                     <i class="fe fe-user-check fe-16"></i>
-                    <span class="ml-3 item-text">Absensi</span>
+                    <span class="ml-3 item-text">Presensi</span>
                 </a>
             </li>
 
@@ -85,7 +85,7 @@
                 <li class="nav-item">
                     <a href="{{ route('absensi.manual.index') }}" class="nav-link">
                         <i class="fe fe-edit fe-16"></i>
-                        <span class="ml-3 item-text">Absensi Manual</span>
+                        <span class="ml-3 item-text">Presensi Manual</span>
                     </a>
                 </li>
 
