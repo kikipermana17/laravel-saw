@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use Carbon\Carbon;
 use App\Models\User;
 use App\Models\Absensi;
-use App\Models\Kinerja;
 use App\Models\Kriteria;
 use Illuminate\Http\Request;
 use App\Models\PengajuanCuti;
@@ -15,7 +14,7 @@ class SAWController extends Controller
 {
     public function index(Request $request)
     {
-        // Batasi akses jika perlu
+        // Batasi akses
         if (!in_array(Auth::user()->role, ['admin','manager'], true)) {
             abort(403);
         }
@@ -27,22 +26,25 @@ class SAWController extends Controller
         $awal   = Carbon::create($tahun, $bulan, 1)->startOfDay();
         $akhir  = Carbon::create($tahun, $bulan, 1)->endOfMonth()->endOfDay();
 
-        // Hitung hari kerja untuk periode ini, Hari kerja (exclude Sabtu/Minggu)
+        // Hari kerja (exclude Sabtu/Minggu)
         $hariKerja = $this->hitungHariKerja($awal, $akhir);
 
         // Ambil kriteria
         $kriterias = Kriteria::orderBy('id')->get();
         if ($kriterias->isEmpty()) {
             return view('saw.index', [
-                'tahun'      => $tahun,
-                'bulan'      => $bulan,
-                'kriterias'  => $kriterias,
-                'karyawans'  => collect(),
-                'raw'        => [],
-                'norm'       => [],
-                'skor'       => [],
-                'hariKerja'  => $hariKerja, // Tambahkan ini
-            ])->with('warning', 'Belum ada kriteria.');
+                'tahun'     => $tahun,
+                'bulan'     => $bulan,
+                'kriterias' => $kriterias,
+                'karyawans' => collect(),
+                'raw'       => [],
+                'norm'      => [],
+                'skor'      => [],
+                'dividers'  => [],
+                'divTypes'  => [],
+                'ranking'   => collect(),
+                'hariKerja' => 0,
+            ]);
         }
 
         // Normalisasi bobot -> sum(w) = 1
@@ -51,47 +53,39 @@ class SAWController extends Controller
             $k->bobot_norm = (float)$k->bobot / $sumBobot;
         }
 
-        // Kandidat
+        // Kandidat staf
         $karyawans = User::where('role', 'staf')->orderBy('name')->get();
 
-        // Ambang keterlambatan dari ENV (opsional)
+        // Ambang keterlambatan dari ENV
         $batasMasuk = env('ATTENDANCE_BATAS_MASUK', '08:00:00'); // jam mulai
         $toleransi  = (int) env('ATTENDANCE_TOLERANSI_MENIT', 10);
 
         $batasPlusToleransi = function (string $tanggal) use ($batasMasuk, $toleransi): Carbon {
-            // $tanggal = 'Y-m-d' (karena absensis.tanggal = DATE)
             $base = Carbon::parse($tanggal . ' ' . $batasMasuk)->timezone(config('app.timezone'));
             return $base->copy()->addMinutes($toleransi);
         };
 
-        // Nilai mentah per user-kriteria
+        // NILAI MENTAH (raw)
         $raw = []; // [user_id][kriteria_id] = float
-
         foreach ($karyawans as $kar) {
-            // ABSENSI (kolom `tanggal` = DATE)
+            // Absensi periode ini
             $absensi = Absensi::where('user_id', $kar->id)
-                ->whereBetween('tanggal', [
-                    $awal->toDateString(),   // "Y-m-d"
-                    $akhir->toDateString(),  // "Y-m-d"
-                ])
+                ->whereBetween('tanggal', [$awal->toDateString(), $akhir->toDateString()])
                 ->get();
 
             $hadir = (int) $absensi->count();
 
-            // Kedisiplinan dari waktu_masuk vs batas+toleransi
+            // Kedisiplinan: waktu_masuk <= batas+toleransi
             $tepatCount = 0;
             foreach ($absensi as $row) {
                 if (!$row->waktu_masuk) continue;
 
-                // paksa ambil bagian tanggal & jam secara aman
-                $tgl  = $this->dateString($row->tanggal);       // selalu "Y-m-d"
-                $jam  = $this->timeString($row->waktu_masuk);   // selalu "H:i:s" atau null
-                if (!$jam) continue; // skip jika tak bisa parse jam
+                $tgl = $this->dateString($row->tanggal);       // "Y-m-d"
+                $jam = $this->timeString($row->waktu_masuk);   // "H:i:s" atau null
+                if (!$jam) continue;
 
-                // gabungkan ke "Y-m-d H:i:s" secara tegas
                 $actual = Carbon::createFromFormat('Y-m-d H:i:s', "{$tgl} {$jam}", config('app.timezone'));
-
-                $cutoff = $batasPlusToleransi($tgl); // cutoff pakai tanggal hari itu + toleransi
+                $cutoff = $batasPlusToleransi($tgl);
                 if ($actual->lte($cutoff)) {
                     $tepatCount++;
                 }
@@ -101,24 +95,35 @@ class SAWController extends Controller
             $kedisiplinanPersen = $hadir > 0 ? ($tepatCount / max(1, $hadir)) * 100.0 : 0.0;
             $cutiHari = $this->hitungCutiHari($kar->id, $awal, $akhir);
 
-            // Mapping kriteria berdasarkan NAMA (tanpa rumus)
+            // Mapping kriteria berdasarkan NAMA
             foreach ($kriterias as $krit) {
                 $nama = strtolower($krit->nama);
                 $val  = 0.0;
                 switch ($nama) {
-                    case 'kehadiran':
-                        $val = $kehadiranPersen;    break;
-                    case 'kedisiplinan':
-                        $val = $kedisiplinanPersen; break;
-                    case 'cuti':
-                    // COST: makin besar hari cuti -> makin kecil skor
-                    $val = (float) $cutiHari;
-                    break;
-                    default:
-                        $val = 0.0; // kriteria lain yang belum dimapping
+                    case 'kehadiran':    $val = $kehadiranPersen;    break;
+                    case 'kedisiplinan': $val = $kedisiplinanPersen; break;
+                    case 'cuti':         $val = (float) $cutiHari;   break; // COST
+                    default:             $val = 0.0;
                 }
                 $raw[$kar->id][$krit->id] = (float) round($val, 6);
             }
+        }
+
+        // Pembagi Normalisasi
+        // MAX untuk benefit, MIN untuk cost
+        $dividers = [];   // [kriteria_id] => float
+        $divTypes = [];   // [kriteria_id] => 'max'|'min'
+        foreach ($kriterias as $krit) {
+            $kolom = [];
+            foreach ($karyawans as $kar) {
+                $kolom[] = (float) ($raw[$kar->id][$krit->id] ?? 0.0);
+            }
+            $maxX = count($kolom) ? max($kolom) : 0.0;
+            $minX = count($kolom) ? min($kolom) : 0.0;
+
+            $type = ($krit->type === 'cost') ? 'min' : 'max';
+            $divTypes[$krit->id] = $type;
+            $dividers[$krit->id] = ($type === 'max') ? $maxX : $minX;
         }
 
         // Normalisasi SAW (benefit/cost)
@@ -146,7 +151,7 @@ class SAWController extends Controller
             }
         }
 
-        // ========= Agregasi Skor =========
+        // Agregasi Skor
         $skor = []; // [user_id] => float
         foreach ($karyawans as $kar) {
             $s = 0.0;
@@ -155,11 +160,32 @@ class SAWController extends Controller
             }
             $skor[$kar->id] = (float) round($s, 6);
         }
-        arsort($skor);
+        arsort($skor); // descending
 
-        // PERBAIKAN: Tambahkan $hariKerja ke dalam compact()
+        // Bentuk $ranking untuk view
+        $ranking = collect();
+        foreach ($skor as $uid => $score) {
+            $user = $karyawans->firstWhere('id', $uid) ?: User::find($uid);
+            if ($user) {
+                $ranking->push([
+                    'user'  => $user,
+                    'score' => $score,
+                ]);
+            }
+        }
+
         return view('saw.index', compact(
-            'tahun', 'bulan', 'kriterias', 'karyawans', 'raw', 'norm', 'skor', 'hariKerja'
+            'tahun',
+            'bulan',
+            'kriterias',
+            'karyawans',
+            'raw',
+            'norm',
+            'skor',
+            'dividers',
+            'divTypes',
+            'ranking',
+            'hariKerja'
         ));
     }
 
@@ -175,7 +201,7 @@ class SAWController extends Controller
         return $hari;
     }
 
-    /** Hitung total hari cuti Disetujui yang overlap dengan periode [awal..akhir] (inklusif). */
+    // Hitung total hari cuti Disetujui yang overlap dengan periode.
     private function hitungCutiHari(int $userId, Carbon $awal, Carbon $akhir): int
     {
         $rows = PengajuanCuti::where('user_id', $userId)
@@ -194,7 +220,7 @@ class SAWController extends Controller
 
         $total = 0;
         foreach ($rows as $r) {
-            // cast ke Carbon (model sudah cast date, tapi amankan)
+            // cast ke Carbon
             $mulai   = $r->tanggal_mulai instanceof Carbon ? $r->tanggal_mulai->copy() : Carbon::parse($r->tanggal_mulai);
             $selesai = $r->tanggal_selesai instanceof Carbon ? $r->tanggal_selesai->copy() : Carbon::parse($r->tanggal_selesai);
 
@@ -217,7 +243,6 @@ class SAWController extends Controller
         try {
             return Carbon::parse((string)$value)->toDateString();
         } catch (\Throwable $e) {
-            // fallback kasar; asumsi udah Y-m-d
             return (string)$value;
         }
     }

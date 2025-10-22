@@ -27,23 +27,107 @@ class AbsensiController extends Controller
         $this->luxandService = $luxandService;
     }
 
-    public function index()
+    // public function index()
+    // {
+    //     $user = auth()->user();
+
+    //     if ($user->isKaryawan()) {
+    //         $absensiList = Absensi::where('user_id', $user->id)
+    //             ->orderBy('tanggal', 'desc')
+    //             ->get();
+    //     } else {
+    //         $absensiList = Absensi::with('user')
+    //             ->orderBy('tanggal', 'desc')
+    //             ->get();
+    //     }
+
+    //     return view('absensi.index', compact('absensiList'));
+    // }
+
+    public function index(Request $request)
     {
         $user = auth()->user();
 
+        // Default: bulan & tahun sekarang
+        $bulan = (int)($request->input('bulan') ?: now()->month);
+        $tahun = (int)($request->input('tahun') ?: now()->year);
+
+        // Filter staf (hanya untuk admin/manager). Staf hanya boleh melihat dirinya sendiri.
+        $stafId = $request->input('staf');
         if ($user->isKaryawan()) {
-            $absensiList = Absensi::where('user_id', $user->id)
-                ->orderBy('tanggal', 'desc')
-                // ->paginate(10);
-                ->get();
-        } else {
-            $absensiList = Absensi::with('user')
-                ->orderBy('tanggal', 'desc')
-                // ->paginate(10);
-                ->get();
+            $stafId = $user->id;
         }
 
-        return view('absensi.index', compact('absensiList'));
+        // Query dasar untuk list absensi (riwayat harian)
+        $query = Absensi::query()
+            ->with('user')
+            ->when($bulan, fn($q) => $q->whereMonth('tanggal', $bulan))
+            ->when($tahun, fn($q) => $q->whereYear('tanggal', $tahun));
+
+        if ($stafId) {
+            $query->where('user_id', $stafId);
+        } elseif ($user->isKaryawan()) {
+            $query->where('user_id', $user->id);
+        }
+
+        $absensiList = $query->orderBy('tanggal', 'desc')->get();
+
+        // Tahun-tahun yang tersedia untuk dropdown
+        $years = Absensi::selectRaw('YEAR(tanggal) as year')
+            ->distinct()->orderBy('year', 'desc')->pluck('year')->toArray();
+        if (empty($years)) {
+            $years = [now()->year];
+        }
+
+        // Daftar staf untuk dropdown (admin/manager)
+        $stafList = collect();
+        if ($user->isAdmin() || $user->isManager()) {
+            $stafList = User::where('role', 'staf')
+                ->orderBy('name')
+                ->get(['id', 'name', 'nip']);
+        }
+
+        // Ringkasan bulanan:
+        // - Jika admin/manager dan tidak memilih staf -> ringkasan per staf (tabel)
+        // - Jika memilih staf (atau login sebagai staf) -> ringkasan personal (angka)
+        $ringkasanBulanan = collect();
+        $ringkasanPersonal = null;
+
+        if (($user->isAdmin() || $user->isManager()) && !$stafId) {
+            $ringkasanBulanan = Absensi::selectRaw("
+                    user_id,
+                    SUM(CASE WHEN status = 'hadir' THEN 1 ELSE 0 END) AS hadir,
+                    SUM(CASE WHEN status = 'terlambat' THEN 1 ELSE 0 END) AS terlambat,
+                    SUM(CASE WHEN status = 'alpa' THEN 1 ELSE 0 END) AS alpa,
+                    SUM(CASE WHEN status = 'izin' THEN 1 ELSE 0 END) AS izin,
+                    COUNT(*) AS total
+                ")
+                ->whereMonth('tanggal', $bulan)
+                ->whereYear('tanggal', $tahun)
+                ->groupBy('user_id')
+                ->with('user')
+                ->orderBy('total', 'desc')
+                ->get();
+        } else {
+            $ringkasanPersonal = [
+                'hadir'      => $absensiList->where('status', 'hadir')->count(),
+                'terlambat'  => $absensiList->where('status', 'terlambat')->count(),
+                'alpa'       => $absensiList->where('status', 'alpa')->count(),
+                'izin'       => $absensiList->where('status', 'izin')->count(),
+                'total'      => $absensiList->count(),
+            ];
+        }
+
+        return view('absensi.index', compact(
+            'absensiList',
+            'bulan',
+            'tahun',
+            'stafId',
+            'stafList',
+            'years',
+            'ringkasanBulanan',
+            'ringkasanPersonal'
+        ));
     }
 
     public function create()
