@@ -13,9 +13,11 @@
                                 <p class="text-muted mb-0">Riwayat kehadiran karyawan</p>
                             </div>
                             <div class="col-md-6 text-md-right">
+                                @if (Auth::user()->isKaryawan())
                                 <a href="{{ route('absensi.create') }}" class="btn btn-primary mb-2 mb-md-0">
                                     <i class="fe fe-camera mr-2"></i>Absen Sekarang
                                 </a>
+                                @endif
                             </div>
                         </div>
                     </div>
@@ -50,7 +52,6 @@
             </div>
         @endif
 
-        <!-- Filter Section -->
         <div class="row mb-4">
             <div class="col-12">
                 <div class="card shadow">
@@ -112,7 +113,6 @@
             </div>
         </div>
 
-        <!-- Statistics Cards -->
         <div class="row mb-4">
             @php
                 $user = auth()->user();
@@ -194,7 +194,6 @@
             </div>
         </div>
 
-        <!-- Monthly Summary (Admin/Manager Only) -->
         @if (
             (auth()->user()->isAdmin() || auth()->user()->isManager()) &&
                 isset($ringkasanBulanan) &&
@@ -249,7 +248,6 @@
             </div>
         @endif
 
-        <!-- Attendance History Table -->
         <div class="row">
             <div class="col-12">
                 <div class="card shadow">
@@ -390,7 +388,6 @@
     <script src="{{ asset('assets') }}/js/dataTables.bootstrap4.min.js"></script>
     <script>
         $(document).ready(function() {
-            // Initialize DataTable for attendance history
             $('#absensiTable').DataTable({
                 "language": {
                     "search": "Cari:",
@@ -415,7 +412,6 @@
                     ]
                 }],
                 "drawCallback": function(settings) {
-                    // Update badge colors after table redraw
                     $('.badge').each(function() {
                         const text = $(this).text().toLowerCase();
                         const badgeClass = {
@@ -433,7 +429,6 @@
                 }
             });
 
-            // Initialize DataTable for summary table if exists
             if ($('#summaryTable').length) {
                 $('#summaryTable').DataTable({
                     "language": {

@@ -82,6 +82,13 @@
                     <span>Penilaian</span>
                 </p>
 
+                <li class="nav-item">
+                    <a href="{{ route('absensi.manual.index') }}" class="nav-link">
+                        <i class="fe fe-edit fe-16"></i>
+                        <span class="ml-3 item-text">Absensi Manual</span>
+                    </a>
+                </li>
+
                 <!-- Kinerja Karyawan -->
                 {{-- <li class="nav-item">
                     <a class="nav-link" href="{{ route('kinerja.index') }}">

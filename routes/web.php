@@ -9,6 +9,7 @@ use App\Http\Controllers\KinerjaController;
 use App\Http\Controllers\KaryawanController;
 use App\Http\Controllers\KriteriaController;
 use App\Http\Controllers\LokasiAbsenController;
+use App\Http\Controllers\AbsensiManualController;
 use App\Http\Controllers\PengajuanCutiController;
 
 /*
@@ -96,6 +97,15 @@ Route::middleware(['auth'])->group(function() {
         Route::get('/saw/detail/{userId}', [SAWController::class, 'detail'])->name('saw.show');
 
         Route::post('/absensi/tandai-alpa', [AbsensiController::class, 'tandaiAlpaManual'])->name('absensi.tandaiAlpaManual');
+    });
+
+    // Absensi Manual (khusus admin/manager)
+    Route::group(['middleware' => 'role:manager,admin', 'prefix' => 'absensi/manual', 'as' => 'absensi.manual.'], function () {
+        Route::get('/manual',            [AbsensiManualController::class, 'index'])->name('index');
+        Route::get('/manual/create',      [AbsensiManualController::class, 'create'])->name('create');
+        Route::post('/manual',           [AbsensiManualController::class, 'store'])->name('store');
+        Route::get('/manual/{absensi}/edit', [AbsensiManualController::class, 'edit'])->name('edit');
+        Route::put('/manual/{absensi}',   [AbsensiManualController::class, 'update'])->name('update');
     });
 
     Route::group(['middleware'=>'role:manager,admin', 'prefix'=>'cuti'], function () {
