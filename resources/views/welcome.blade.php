@@ -65,7 +65,7 @@
         <div class="col-lg-7">
           <h1 class="display-4 font-weight-bold mb-3">Presensi Wajah &<br> Pemilihan Karyawan Terbaik (SAW)</h1>
           <p class="lead mb-4">
-            Otomatiskan kehadiran dengan face recognition, kunci lokasi absensi, kelola cuti, dan
+            Otomatiskan kehadiran dengan face recognition, kunci lokasi presensi, kelola cuti, dan
             rangking karyawan terbaik dengan metode <em>Simple Additive Weighting</em>.
           </p>
           <div class="d-flex flex-wrap">
@@ -75,7 +75,7 @@
               </a>
             @else
               <a href="{{ route('absensi.create') }}" class="btn btn-light btn-lg mr-3 mb-2 btn-pill">
-                <i data-feather="check-circle"></i> <span class="ml-1">Absen Sekarang</span>
+                <i data-feather="check-circle"></i> <span class="ml-1">Presensi Sekarang</span>
               </a>
               <a href="{{ route('saw.index') }}" class="btn btn-outline-light btn-lg mb-2 btn-pill">
                 <i data-feather="award"></i> <span class="ml-1">Lihat Peringkat SAW</span>
@@ -92,7 +92,7 @@
               <h5 class="mb-3">Akses Cepat</h5>
               <div class="list-group list-group-flush">
                 <a class="list-group-item list-group-item-action d-flex align-items-center" href="{{ route('absensi.index') }}">
-                  <i class="fe fe-user-check mr-3 text-primary"></i> Daftar Absensi
+                  <i class="fe fe-user-check mr-3 text-primary"></i> Daftar Presensi
                 </a>
                 <a class="list-group-item list-group-item-action d-flex align-items-center" href="{{ route('cuti.index') }}">
                   <i class="fe fe-calendar mr-3 text-primary"></i> Pengajuan Cuti
@@ -127,7 +127,7 @@
           <div class="card h-100 shadow-soft border-0">
             <div class="card-body">
               <div class="feature-icon mb-3"><i class="fe fe-user-check text-primary"></i></div>
-              <h5>Absensi Wajah</h5>
+              <h5>Presensi Wajah</h5>
               <p class="text-muted mb-3">Deteksi wajah otomatis untuk presensi harian—cepat & akurat.</p>
               <a href="{{ route('absensi.create') }}" class="small text-primary">Mulai absen <i class="fe fe-arrow-right"></i></a>
             </div>
