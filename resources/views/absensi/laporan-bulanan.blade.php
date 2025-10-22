@@ -252,6 +252,8 @@
 @endsection
 
 @push('scripts')
+<script src="{{ asset('assets') }}/js/dataTables.bootstrap4.min.min.js"></script>
+<script src="{{ asset('assets') }}/js/jquery.dataTables.min.js"></script>
 <script>
     $(document).ready(function() {
         $('#laporanBulananTable').DataTable({

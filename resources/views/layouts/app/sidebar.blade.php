@@ -19,6 +19,7 @@
             </a>
         </div>
 
+        @auth
         <ul class="navbar-nav flex-fill w-100 mb-2">
             <!-- Dashboard -->
             <li class="nav-item">
@@ -147,5 +148,6 @@
                 </div>
             </div>
         </div>
+        @endauth
     </nav>
 </aside>

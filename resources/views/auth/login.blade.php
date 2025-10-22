@@ -1,173 +1,96 @@
 <!doctype html>
-<html lang="en">
-
+<html lang="id">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-    <meta name="description" content="">
-    <meta name="author" content="">
-    <link rel="icon" href="favicon.ico">
-    <title>Presensi Karyawan - Login</title>
-    <!-- Simple bar CSS -->
-    <link rel="stylesheet" href="{{ asset('assets/css/simplebar.css') }}">
-    <!-- Fonts CSS -->
-    <link
-        href="https://fonts.googleapis.com/css2?family=Overpass:ital,wght@0,100;0,200;0,300;0,400;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,600;1,700;1,800;1,900&display=swap"
-        rel="stylesheet">
-    <!-- Icons CSS -->
-    <link rel="stylesheet" href="{{ asset('assets/css/feather.css') }}">
-    <!-- Date Range Picker CSS -->
-    <link rel="stylesheet" href="{{ asset('assets/css/daterangepicker.css') }}">
-    <!-- App CSS -->
-    <link rel="stylesheet" href="{{ asset('assets/css/app-light.css')}}" id="lightTheme">
-    <link rel="stylesheet" href="{{ asset('assets/css/app-dark.css')}}" id="darkTheme" disabled>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+  <meta name="description" content="Masuk ke sistem presensi & SAW">
+  <meta name="author" content="">
+
+  <title>Masuk — Presensi</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ asset('assets/css/feather.css') }}">
+  <link rel="stylesheet" href="{{ asset('assets/css/app-light.css') }}">
+
+  <style>
+    body { font-family: 'Overpass', sans-serif; }
+    .brand-mini img { max-height: 56px; }
+    .shadow-soft { box-shadow: 0 10px 25px rgba(0,0,0,.08); }
+    .input-icon { position: absolute; left: .75rem; top: 50%; transform: translateY(-50%); opacity: .65; }
+    .pl-42 { padding-left: 42px !important; }
+  </style>
 </head>
+<body>
+  <div class="min-vh-100 d-flex align-items-center justify-content-center bg-white">
+    <div class="w-100" style="max-width: 420px;">
+      <div class="text-center mb-4 brand-mini">
+        <a href="{{ url('/') }}" class="d-inline-flex align-items-center text-decoration-none">
+          <img src="{{ asset('assets/images/logo.png') }}" alt="Logo" class="mr-2">
+          <div class="text-left">
+            <div class="h5 mb-0 text-primary font-weight-bold">Presensi</div>
+            <small class="text-muted">Masuk ke akun Anda</small>
+          </div>
+        </a>
+      </div>
 
-<body class="light">
-    <div class="wrapper vh-100">
-        <div class="row align-items-center h-100">
-            <form class="col-lg-3 col-md-4 col-10 mx-auto text-center" method="POST" action="{{ route('login') }}">
-                @csrf
+      @if (session('status'))
+        <div class="alert alert-success">{{ session('status') }}</div>
+      @endif
 
-                <a class="navbar-brand mx-auto mt-2 flex-fill text-center" href="{{ url('/') }}">
-                    <svg version="1.1" id="logo" class="navbar-brand-img brand-md" xmlns="http://www.w3.org/2000/svg"
-                        xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" viewBox="0 0 120 120"
-                        xml:space="preserve">
-                        <g>
-                            <polygon class="st0" points="78,105 15,105 24,87 87,87 	" />
-                            <polygon class="st0" points="96,69 33,69 42,51 105,51 	" />
-                            <polygon class="st0" points="78,33 15,33 24,15 87,15 	" />
-                        </g>
-                    </svg>
-                </a>
-                <h1 class="h6 mb-3">Sign in</h1>
+      <div class="card border-0 shadow-soft">
+        <div class="card-body p-4 p-lg-4">
+          <form method="POST" action="{{ route('login') }}" novalidate>
+            @csrf
 
-                <!-- Error Messages -->
-                @if ($errors->any())
-                    <div class="alert alert-danger">
-                        <ul class="mb-0">
-                            @foreach ($errors->all() as $error)
-                                <li>{{ $error }}</li>
-                            @endforeach
-                        </ul>
-                    </div>
-                @endif
+            <div class="form-group position-relative">
+              <i class="fe fe-mail mr-2"></i>
+              <label for="email" class="small text-muted">Email</label>
+              <input id="email" type="email" name="email"
+                     class="form-control pl-42 @error('email') is-invalid @enderror"
+                     value="{{ old('email') }}" required autocomplete="email" autofocus
+                     placeholder="nama@domain.com">
+              @error('email')
+                <div class="invalid-feedback">{{ $message }}</div>
+              @enderror
+            </div>
 
-                @if (session('status'))
-                    <div class="alert alert-success">
-                        {{ session('status') }}
-                    </div>
-                @endif
+            <div class="form-group position-relative">
+              <i class="fe fe-lock mr-2"></i></i>
+              <label for="password" class="small text-muted">Kata Sandi</label>
+              <input id="password" type="password" name="password"
+                     class="form-control pl-42 @error('password') is-invalid @enderror"
+                     required autocomplete="current-password" placeholder="••••••••">
+              @error('password')
+                <div class="invalid-feedback">{{ $message }}</div>
+              @enderror
+            </div>
 
-                <div class="form-group">
-                    <label for="inputEmail" class="sr-only">Email address</label>
-                    <input type="email" id="inputEmail" name="email"
-                           class="form-control form-control-lg @error('email') is-invalid @enderror"
-                           placeholder="Email address"
-                           value="{{ old('email') }}"
-                           required autofocus>
-                    @error('email')
-                        <span class="invalid-feedback" role="alert">
-                            <strong>{{ $message }}</strong>
-                        </span>
-                    @enderror
-                </div>
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="remember" id="remember" {{ old('remember') ? 'checked' : '' }}>
+                <label class="form-check-label" for="remember">Ingat saya</label>
+              </div>
+              {{-- @if (Route::has('password.request'))
+                <a class="small text-primary" href="{{ route('password.request') }}">Lupa kata sandi?</a>
+              @endif --}}
+            </div>
 
-                <div class="form-group">
-                    <label for="inputPassword" class="sr-only">Password</label>
-                    <input type="password" id="inputPassword" name="password"
-                           class="form-control form-control-lg @error('password') is-invalid @enderror"
-                           placeholder="Password" required>
-                    @error('password')
-                        <span class="invalid-feedback" role="alert">
-                            <strong>{{ $message }}</strong>
-                        </span>
-                    @enderror
-                </div>
-
-                <div class="checkbox mb-3">
-                    <label>
-                        <input type="checkbox" name="remember" id="remember" {{ old('remember') ? 'checked' : '' }}>
-                        Stay logged in
-                    </label>
-                </div>
-
-                <button class="btn btn-lg btn-primary btn-block" type="submit">Let me in</button>
-
-                @if (Route::has('password.request'))
-                    <p class="mt-3 mb-0">
-                        <a href="{{ route('password.request') }}" class="text-muted">
-                            Forgot your password?
-                        </a>
-                    </p>
-                @endif
-
-                <p class="mt-5 mb-3 text-muted">© {{ date('Y') }} Presensi Karyawan</p>
-            </form>
+            <button type="submit" class="btn btn-primary btn-block">
+              <i data-feather="log-in"></i><span class="ml-1">Masuk</span>
+            </button>
+          </form>
         </div>
+      </div>
+
+      <div class="text-center text-muted small mt-3">
+        &copy; {{ date('Y') }} Presensi — STMIK Mardira Indonesia
+      </div>
     </div>
+  </div>
 
-    <script src="{{ asset('assets/js/jquery.min.js') }}"></script>
-    <script src="{{ asset('assets/js/popper.min.js') }}"></script>
-    <script src="{{ asset('assets/js/moment.min.js') }}"></script>
-    <script src="{{ asset('assets/js/bootstrap.min.js') }}"></script>
-    <script src="{{ asset('assets/js/simplebar.min.js') }}"></script>
-    <script src="{{ asset('assets/js/daterangepicker.js') }}"></script>
-    <script src="{{ asset('assets/js/jquery.stickOnScroll.js') }}"></script>
-    <script src="{{ asset('assets/js/tinycolor-min.js') }}"></script>
-    <script src="{{ asset('assets/js/config.js') }}"></script>
-    <script src="{{ asset('assets/js/apps.js') }}"></script>
-
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            // Mode switcher
-            const modeSwitcher = document.createElement('div');
-            modeSwitcher.className = 'position-fixed bottom-0 end-0 m-3';
-            modeSwitcher.innerHTML = `
-                <button class="btn btn-sm btn-outline-secondary" id="modeSwitcher">
-                    <i class="fe fe-moon"></i>
-                </button>
-            `;
-            document.body.appendChild(modeSwitcher);
-
-            const lightTheme = document.getElementById('lightTheme');
-            const darkTheme = document.getElementById('darkTheme');
-            const modeBtn = document.getElementById('modeSwitcher');
-            const modeIcon = modeBtn.querySelector('i');
-
-            // Check for saved theme or prefer color scheme
-            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-            const savedTheme = localStorage.getItem('theme');
-
-            if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
-                enableDarkMode();
-            }
-
-            modeBtn.addEventListener('click', function() {
-                if (darkTheme.disabled) {
-                    enableDarkMode();
-                } else {
-                    enableLightMode();
-                }
-            });
-
-            function enableDarkMode() {
-                lightTheme.disabled = true;
-                darkTheme.disabled = false;
-                modeIcon.className = 'fe fe-sun';
-                localStorage.setItem('theme', 'dark');
-                document.body.className = document.body.className.replace('light', 'dark');
-            }
-
-            function enableLightMode() {
-                lightTheme.disabled = false;
-                darkTheme.disabled = true;
-                modeIcon.className = 'fe fe-moon';
-                localStorage.setItem('theme', 'light');
-                document.body.className = document.body.className.replace('dark', 'light');
-            }
-        });
-    </script>
+  <script src="{{ asset('assets/js/jquery.min.js') }}"></script>
+  <script src="{{ asset('assets/js/bootstrap.min.js') }}"></script>
+  <script src="{{ asset('assets/js/feather.min.js') }}"></script>
+  <script> if (window.feather) feather.replace(); </script>
 </body>
-
 </html>
