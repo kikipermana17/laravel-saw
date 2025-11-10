@@ -12,6 +12,12 @@
         <main role="main" class="main-content">
             <div class="container-fluid">
                 <div class="row justify-content-center">
+                    <div class="col-12">
+                    @include('layouts.partials.alerts')
+                    </div>
+                </div>
+
+                <div class="row justify-content-center">
                     @yield('content')
                 </div>
             </div>

@@ -3,10 +3,11 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Laravel\Sanctum\HasApiTokens;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Notifications\Notifiable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
-use Illuminate\Notifications\Notifiable;
-use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
 {
@@ -27,6 +28,7 @@ class User extends Authenticatable
         'nip',
         'jabatan',
         'departemen',
+        'foto',
     ];
 
     /**
@@ -51,6 +53,9 @@ class User extends Authenticatable
         'created_at' => 'datetime',
     ];
 
+    // opsional, supaya otomatis ikut saat toArray()/toJson()
+    protected $appends = ['foto_url'];
+
     public function absensi()
     {
         return $this->hasMany(Absensi::class);
@@ -64,6 +69,17 @@ class User extends Authenticatable
     public function pengajuanCuti()
     {
         return $this->hasMany(PengajuanCuti::class);
+    }
+
+    public function getFotoUrlAttribute()
+    {
+        // jika ada nama file dan filenya ada di disk public/wajah
+        if ($this->foto && Storage::disk('public')->exists('wajah/'.$this->foto)) {
+            return asset('storage/wajah/'.$this->foto);
+        }
+
+        // fallback (avatar default lama Anda)
+        return asset('assets/avatars/face-1.jpg');
     }
 
     public function isAdmin()

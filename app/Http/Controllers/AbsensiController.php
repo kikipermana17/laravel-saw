@@ -27,23 +27,6 @@ class AbsensiController extends Controller
         $this->luxandService = $luxandService;
     }
 
-    // public function index()
-    // {
-    //     $user = auth()->user();
-
-    //     if ($user->isKaryawan()) {
-    //         $absensiList = Absensi::where('user_id', $user->id)
-    //             ->orderBy('tanggal', 'desc')
-    //             ->get();
-    //     } else {
-    //         $absensiList = Absensi::with('user')
-    //             ->orderBy('tanggal', 'desc')
-    //             ->get();
-    //     }
-
-    //     return view('absensi.index', compact('absensiList'));
-    // }
-
     public function index(Request $request)
     {
         $user = auth()->user();
@@ -177,7 +160,7 @@ class AbsensiController extends Controller
 
         $user = auth()->user();
 
-        // Check if user has active leave/permission
+        // Check cuti aktif
         $cutiAktif = $this->checkActiveCuti($user->id);
         if ($cutiAktif) {
             return back()->withErrors([
@@ -213,10 +196,15 @@ class AbsensiController extends Controller
         }
 
         // Cek apakah wajah cocok
-        $threshold = 0.85;
+        $threshold = config('absensi.recognition_threshold', 0.80);
         $wajahCocok = false;
         foreach ($hasilPengenalan as $face) {
-            if (isset($face['uuid']) && $face['uuid'] === $user->luxand_uuid && isset($face['probability']) && $face['probability'] >= $threshold) {
+            if (
+                isset($face['uuid']) &&
+                trim($face['uuid']) === trim($user->luxand_uuid) &&
+                isset($face['probability']) &&
+                (float)$face['probability'] >= $threshold
+            ) {
                 $wajahCocok = true;
                 break;
             }
@@ -232,6 +220,20 @@ class AbsensiController extends Controller
         // Proses absensi
         $tanggalHariIni = today();
         $waktuSekarang = now()->format('H:i:s');
+
+        $sudahLengkap = Absensi::where('user_id', $user->id)
+        ->whereDate('tanggal', $tanggalHariIni)
+        ->whereNotNull('waktu_masuk')
+        ->whereNotNull('waktu_keluar')
+        ->exists();
+
+        if ($sudahLengkap) {
+            Storage::delete($pathFoto);
+            $besok = now()->addDay()->format('d/m/Y');
+            return back()->withErrors([
+                'error' => "Anda sudah melakukan presensi MASUK dan PULANG hari ini. Silakan presensi kembali besok ({$besok})."
+            ]);
+        }
 
         $absensi = Absensi::firstOrCreate(
             [
@@ -270,20 +272,20 @@ class AbsensiController extends Controller
             ]);
 
             $pesan = $status === 'terlambat' ?
-                'Absensi masuk berhasil. Anda terlambat.' :
-                'Absensi masuk berhasil.';
+                'Presensi masuk berhasil. Anda terlambat.' :
+                'Presensi masuk berhasil.';
         } else { // keluar
             if (!$absensi->waktu_masuk) {
                 Storage::delete($pathFoto);
                 return redirect()->back()->withErrors([
-                    'error' => 'Anda belum melakukan absensi masuk.'
+                    'error' => 'Anda belum melakukan presensi masuk.'
                 ]);
             }
 
             if ($absensi->waktu_keluar) {
                 Storage::delete($pathFoto);
                 return redirect()->back()->withErrors([
-                    'error' => 'Anda sudah melakukan absensi keluar hari ini.'
+                    'error' => 'Anda sudah melakukan presensi keluar hari ini.'
                 ]);
             }
 
@@ -292,7 +294,7 @@ class AbsensiController extends Controller
                 'foto_keluar' => $namaFoto
             ]);
 
-            $pesan = 'Absensi keluar berhasil.';
+            $pesan = 'Presensi pulang berhasil.';
         }
 
         return redirect()->route('absensi.index')->with('success', $pesan);
@@ -368,9 +370,16 @@ class AbsensiController extends Controller
             if (!$hasil || !is_array($hasil) || count($hasil) == 0) {
                 return response()->json(['success' => false, 'message' => 'Wajah tidak dikenali.']);
             }
+
+            $threshold = config('absensi.recognition_threshold', 0.80);
             $found = null;
             foreach ($hasil as $face) {
-                if (isset($face['uuid']) && $face['uuid'] === $user->luxand_uuid) {
+                if (
+                    isset($face['uuid']) &&
+                    trim($face['uuid']) === trim($user->luxand_uuid) &&
+                    isset($face['probability']) &&
+                    (float)$face['probability'] >= $threshold
+                ) {
                     $found = $face;
                     break;
                 }
@@ -381,7 +390,7 @@ class AbsensiController extends Controller
             return response()->json([
                 'success' => true,
                 'face' => [
-                    'probability' => $found['probability'],
+                    'probability' => (float)$found['probability'],
                     'name' => $found['name'] ?? null
                 ]
             ]);

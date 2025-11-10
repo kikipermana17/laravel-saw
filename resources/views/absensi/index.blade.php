@@ -9,13 +9,13 @@
                     <div class="card-body">
                         <div class="row align-items-center">
                             <div class="col-md-6">
-                                <h1 class="h3 mb-2 text-primary">Data Absensi</h1>
+                                <h1 class="h3 mb-2 text-primary">Data Presensi</h1>
                                 <p class="text-muted mb-0">Riwayat kehadiran karyawan</p>
                             </div>
                             <div class="col-md-6 text-md-right">
                                 @if (Auth::user()->isKaryawan())
                                 <a href="{{ route('absensi.create') }}" class="btn btn-primary mb-2 mb-md-0">
-                                    <i class="fe fe-camera mr-2"></i>Absen Sekarang
+                                    <i class="fe fe-camera mr-2"></i>Presensi Sekarang
                                 </a>
                                 @endif
                             </div>
@@ -252,7 +252,7 @@
             <div class="col-12">
                 <div class="card shadow">
                     <div class="card-header bg-light">
-                        <h5 class="card-title mb-0">Riwayat Absensi</h5>
+                        <h5 class="card-title mb-0">Riwayat Presensi</h5>
                     </div>
                     <div class="card-body">
                         @if ($absensiList->count() > 0)
@@ -338,10 +338,10 @@
                                 <div class="mb-4">
                                     <i class="fe fe-calendar fe-48 text-muted"></i>
                                 </div>
-                                <h4 class="text-muted">Tidak ada data absensi</h4>
-                                <p class="text-muted mb-4">Belum ada riwayat absensi untuk periode yang dipilih.</p>
+                                <h4 class="text-muted">Tidak ada data presensi</h4>
+                                <p class="text-muted mb-4">Belum ada riwayat presensi untuk periode yang dipilih.</p>
                                 <a href="{{ route('absensi.create') }}" class="btn btn-primary">
-                                    <i class="fe fe-camera mr-2"></i>Absen Sekarang
+                                    <i class="fe fe-camera mr-2"></i>Presensi Sekarang
                                 </a>
                             </div>
                         @endif

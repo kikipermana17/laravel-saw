@@ -53,6 +53,8 @@ class KaryawanController extends Controller
             'foto_wajah' => 'required|image|mimes:jpeg,png,jpg|max:2048',
         ]);
 
+        Storage::disk('public')->makeDirectory('wajah');
+
         // Simpan foto wajah
         $foto = $request->file('foto_wajah');
         $namaFoto = 'wajah_' . time() . '.' . $foto->getClientOriginalExtension();
@@ -79,6 +81,7 @@ class KaryawanController extends Controller
             'nip' => $request->nip,
             'jabatan' => $request->jabatan,
             'departemen' => $request->departemen,
+            'foto' => $namaFoto,
         ]);
 
         return redirect()->route('karyawan.index')
@@ -130,7 +133,7 @@ class KaryawanController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email,' . $id,
             'password' => 'nullable|min:8|confirmed',
-            'role' => 'required|in:admin,manager,karyawan',
+            'role' => 'required|in:admin,manager,staf',
             'nip' => 'required|string|unique:users,nip,' . $id,
             'jabatan' => 'nullable|string|max:255',
             'departemen' => 'nullable|string|max:255',
@@ -153,6 +156,8 @@ class KaryawanController extends Controller
 
         // Update foto wajah jika ada
         if ($request->hasFile('foto_wajah')) {
+            Storage::disk('public')->makeDirectory('wajah');
+
             $foto = $request->file('foto_wajah');
             $namaFoto = 'wajah_' . time() . '.' . $foto->getClientOriginalExtension();
             $pathFoto = $foto->storeAs('public/wajah', $namaFoto);
@@ -168,6 +173,12 @@ class KaryawanController extends Controller
 
             if ($hasilDaftar && isset($hasilDaftar['uuid'])) {
                 $dataUpdate['luxand_uuid'] = $hasilDaftar['uuid'];
+                $dataUpdate['foto']        = $namaFoto;
+
+                // hapus foto lama di storage jika ada
+                if (!empty($karyawan->foto) && Storage::disk('public')->exists('wajah/'.$karyawan->foto)) {
+                    Storage::disk('public')->delete('wajah/'.$karyawan->foto);
+                }
             } else {
                 Storage::delete($pathFoto);
                 return redirect()->back()->withErrors([

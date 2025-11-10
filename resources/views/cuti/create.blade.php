@@ -81,7 +81,7 @@
                             @enderror
                         </div>
 
-                        <div class="form-group">
+                        {{-- <div class="form-group">
                             <label for="dokumen_pendukung">Dokumen Pendukung</label>
                             <input type="file" class="form-control-file @error('dokumen_pendukung') is-invalid @enderror"
                                    id="dokumen_pendukung" name="dokumen_pendukung">
@@ -91,7 +91,7 @@
                             <small class="form-text text-muted">
                                 Upload dokumen pendukung (opsional). Format: PDF, JPG, PNG. Maks: 2MB
                             </small>
-                        </div>
+                        </div> --}}
 
                         <div class="form-group">
                             <button type="submit" class="btn btn-primary">

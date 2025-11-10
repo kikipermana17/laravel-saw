@@ -9,8 +9,8 @@
                 <div class="card-body">
                     <div class="row align-items-center">
                         <div class="col-md-6">
-                            <h1 class="h3 mb-0 text-primary">Detail Absensi</h1>
-                            <p class="text-muted">Informasi lengkap absensi</p>
+                            <h1 class="h3 mb-0 text-primary">Detail Presensi</h1>
+                            <p class="text-muted">Informasi lengkap presensi</p>
                         </div>
                         <div class="col-md-6 text-right">
                             <a href="{{ route('absensi.index') }}" class="btn btn-secondary">
@@ -26,7 +26,7 @@
         <div class="col-md-12">
             <div class="card shadow">
                 <div class="card-header">
-                    <h4 class="card-title">Informasi Absensi</h4>
+                    <h4 class="card-title">Informasi Presensi</h4>
                 </div>
                 <div class="card-body">
                     <div class="row">
@@ -37,7 +37,11 @@
                                     <td>
                                         <div class="d-flex align-items-center">
                                             <div class="avatar avatar-sm mr-3">
-                                                <img src="{{ asset('assets/avatars/face-1.jpg') }}" alt="..." class="avatar-img rounded-circle">
+                                                {{-- <img src="{{ asset('assets/avatars/face-1.jpg') }}" alt="..." class="avatar-img rounded-circle"> --}}
+                                                <img src="{{ $absensi->user->foto_url }}" alt="{{ $absensi->user->name }}"
+                                                     class="avatar-img rounded-circle"
+                                                     style="width: 56px; height: 56px; object-fit: cover; border: 3px solid #e9ecef;"
+                                                     onerror="this.src='{{ asset('assets/avatars/face-1.jpg') }}'">
                                             </div>
                                             <div>
                                                 <strong>{{ $absensi->user->name }}</strong>

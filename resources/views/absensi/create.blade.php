@@ -9,8 +9,8 @@
                 <div class="card-body">
                     <div class="row align-items-center">
                         <div class="col-md-6">
-                            <h1 class="h3 mb-0 text-primary">Absensi</h1>
-                            <p class="text-muted">Lakukan absensi dengan face recognition</p>
+                            <h1 class="h3 mb-0 text-primary">Presensi</h1>
+                            <p class="text-muted">Lakukan presensi dengan face recognition</p>
                         </div>
                         <div class="col-md-6 text-right">
                             <a href="{{ route('absensi.index') }}" class="btn btn-secondary">
@@ -29,12 +29,12 @@
                 <div class="card-body">
                     <div class="row align-items-center">
                         <div class="col">
-                            <h6 class="text-uppercase text-info mb-2">Status Absensi Hari Ini</h6>
+                            <h6 class="text-uppercase text-info mb-2">Status Presensi Hari Ini</h6>
                             <p class="mb-0">
                                 @if($absensiHariIni->waktu_masuk && !$absensiHariIni->waktu_keluar)
-                                    Anda sudah absen masuk pada <strong>{{ $absensiHariIni->waktu_masuk }}</strong>
+                                    Anda sudah presensi masuk pada <strong>{{ $absensiHariIni->waktu_masuk }}</strong>
                                 @elseif($absensiHariIni->waktu_masuk && $absensiHariIni->waktu_keluar)
-                                    Anda sudah absen keluar pada <strong>{{ $absensiHariIni->waktu_keluar }}</strong>
+                                    Anda sudah presensi keluar pada <strong>{{ $absensiHariIni->waktu_keluar }}</strong>
                                 @endif
                             </p>
                         </div>
@@ -47,6 +47,7 @@
         </div>
         @endif
 
+        @if(!$absensiHariIni || !$absensiHariIni->waktu_masuk || !$absensiHariIni->waktu_keluar)
         <!-- Webcam Section -->
         <div class="col-md-12">
             <div class="card shadow">
@@ -94,7 +95,7 @@
                             <input type="hidden" name="akurasi" id="akurasi">
 
                             <div class="form-group">
-                                <label class="form-label">Tipe Absensi</label>
+                                <label class="form-label">Tipe Presensi</label>
                                 <div>
                                     @if(!$absensiHariIni || !$absensiHariIni->waktu_masuk)
                                     <div class="custom-control custom-radio custom-control-inline">
@@ -113,7 +114,7 @@
                             </div>
 
                             <button type="submit" class="btn btn-success btn-lg" id="submit-btn">
-                                <i class="fe fe-check fe-16 mr-2"></i>Submit Absensi
+                                <i class="fe fe-check fe-16 mr-2"></i>Submit Presensi
                             </button>
                         </form>
                     </div>
@@ -121,19 +122,36 @@
             </div>
         </div>
 
+        @else
+            <div class="col-md-12">
+                <div class="card shadow border-left-success">
+                    <div class="card-body d-flex align-items-center">
+                        <span class="fe fe-check-circle fe-32 text-success mr-3"></span>
+                        <div>
+                            <h5 class="mb-1">Presensi Hari Ini Selesai</h5>
+                            <p class="mb-0 text-muted">
+                                Anda telah melakukan presensi <strong>masuk</strong> dan <strong>pulang</strong>.
+                                Silakan presensi kembali besok.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        @endif
+
         <!-- Instructions -->
         <div class="col-md-12 mt-4">
             <div class="card shadow">
                 <div class="card-header">
-                    <h4 class="card-title">Petunjuk Absensi</h4>
+                    <h4 class="card-title">Petunjuk Presensi</h4>
                 </div>
                 <div class="card-body">
                     <ol>
-                        <li>Pastikan Anda berada dalam area yang ditentukan untuk absensi</li>
+                        <li>Pastikan Anda berada dalam area yang ditentukan untuk Presensi</li>
                         <li>Hadapkan wajah ke kamera dengan pencahayaan yang cukup</li>
                         <li>Klik "Ambil Foto" untuk mengambil gambar wajah</li>
                         <li>Tunggu hingga sistem mengenali wajah Anda</li>
-                        <li>Pilih tipe absensi dan klik "Submit Absensi"</li>
+                        <li>Pilih tipe Presensi dan klik "Submit Presensi"</li>
                     </ol>
                 </div>
             </div>
@@ -251,7 +269,7 @@
         }
     }
 
-    // Get current location
+    // Mengambil lokasi
     function getLocation() {
         if (navigator.geolocation) {
             navigator.geolocation.getCurrentPosition(
