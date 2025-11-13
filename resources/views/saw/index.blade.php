@@ -236,7 +236,7 @@
                                     </div>
 
                                     {{-- Ringkasan Rumus Normalisasi --}}
-                                    <div class="card mt-3">
+                                    <div class="card mt-3 mb-3">
                                         <div class="card-body py-3">
                                             <div class="d-flex align-items-center justify-content-between">
                                                 <h6 class="mb-0">Ringkasan Perhitungan Normalisasi</h6>

@@ -336,7 +336,7 @@ class AbsensiController extends Controller
     {
         $user = auth()->user();
 
-        // Check if user has active leave/permission
+        // cek cuti
         $cutiAktif = $this->checkActiveCuti($user->id);
         if ($cutiAktif) {
             return response()->json([
