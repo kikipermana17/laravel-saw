@@ -27,7 +27,7 @@
         <a href="{{ url('/') }}" class="d-inline-flex align-items-center text-decoration-none">
           <img src="{{ asset('assets/images/logo.png') }}" alt="Logo" class="mr-2">
           <div class="text-left">
-            <div class="h5 mb-0 text-primary font-weight-bold">Presensi</div>
+            <div class="h5 mb-0 text-primary font-weight-bold">STMIK Mardira Indonesia</div>
             <small class="text-muted">Masuk ke akun Anda</small>
           </div>
         </a>

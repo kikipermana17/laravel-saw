@@ -15,7 +15,7 @@
                         <polygon class="st0" points="78,33 15,33 24,15 87,15 	" />
                     </g>
                 </svg>
-                <span class="ml-2 font-weight-bold sidebar-logo-text">Presensi</span>
+                <span class="ml-2 font-weight-bold sidebar-logo-text">STMIK-MI</span>
             </a>
         </div>
         @auth
