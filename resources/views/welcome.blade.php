@@ -154,13 +154,12 @@
                     <svg width="28" height="28" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg"
                         aria-hidden="true">
                         <g fill="currentColor" class="text-primary">
-                            <polygon points="78,105 15,105 24,87 87,87" />
-                            <polygon points="96,69 33,69 42,51 105,51" />
-                            <polygon points="78,33 15,33 24,15 87,15" />
+                            <img src="{{ asset('assets/images/logo.png') }}" alt="STMIK Mardira Indonesia" class="navbar-brand-img brand-sm" style="max-height: 40px;">
                         </g>
                     </svg>
                 </span>
-                <strong>Presensi</strong>
+                
+                <strong>STMIK-MI</strong>
             </a>
 
             <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#pubNav"
