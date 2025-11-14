@@ -114,7 +114,7 @@
                 <div class="card-header">
                     <div class="row align-items-center">
                         <div class="col-md-6">
-                            <h4 class="card-title mb-0">Statistik Absensi {{ $statistikAbsensiBulanIni['nama_bulan'] }} {{ $tahun }}</h4>
+                            <h4 class="card-title mb-0">Statistik Presensi {{ $statistikAbsensiBulanIni['nama_bulan'] }} {{ $tahun }}</h4>
                         </div>
                         <div class="col-md-6 text-right">
                             <div class="btn-group btn-group-sm">
@@ -206,7 +206,7 @@
                     @else
                         <div class="text-center text-muted py-4">
                             <i class="fe fe-inbox fe-24 mb-2"></i>
-                            <p>Belum ada data absensi untuk periode ini</p>
+                            <p>Belum ada data presensi untuk periode ini</p>
                         </div>
                     @endif
                 </div>
