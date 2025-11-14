@@ -136,9 +136,10 @@
                                                         <td>
                                                             <div class="d-flex align-items-center">
                                                                 <div class="avatar avatar-sm mr-3">
-                                                                    <img src="{{ asset('assets/avatars/face-1.jpg') }}"
-                                                                        alt="{{ $s->name }}"
-                                                                        class="avatar-img rounded-circle">
+                                                                    <img src="{{ $s->foto_url }}" alt="{{ $s->name }}"
+                                                                    class="avatar-img rounded-circle"
+                                                                    style="width: 56px; height: 56px; object-fit: cover; border: 3px solid #e9ecef;"
+                                                                    onerror="this.src='{{ asset('assets/avatars/face-1.jpg') }}'">
                                                                 </div>
                                                                 <div>
                                                                     <strong class="d-block">{{ $s->name }}</strong>
@@ -346,9 +347,10 @@
                                                         <td>
                                                             <div class="d-flex align-items-center">
                                                                 <div class="avatar avatar-sm mr-3">
-                                                                    <img src="{{ asset('assets/avatars/face-1.jpg') }}"
-                                                                        alt="{{ $s->name }}"
-                                                                        class="avatar-img rounded-circle">
+                                                                    <img src="{{ $s->foto_url }}" alt="{{ $s->name }}"
+                                                                    class="avatar-img rounded-circle"
+                                                                    style="width: 56px; height: 56px; object-fit: cover; border: 3px solid #e9ecef;"
+                                                                    onerror="this.src='{{ asset('assets/avatars/face-1.jpg') }}'">
                                                                 </div>
                                                                 <div>
                                                                     <strong class="d-block">{{ $s->name }}</strong>
@@ -516,9 +518,10 @@
                                                         <td>
                                                             <div class="d-flex align-items-center">
                                                                 <div class="avatar avatar-sm mr-3">
-                                                                    <img src="{{ asset('assets/avatars/face-1.jpg') }}"
-                                                                        alt="{{ $row['user']->name }}"
-                                                                        class="avatar-img rounded-circle">
+                                                                        <img src="{{ $row['user']->foto_url }}" alt="{{ $row['user']->name }}"
+                                                                        class="avatar-img rounded-circle"
+                                                                        style="width: 56px; height: 56px; object-fit: cover; border: 3px solid #e9ecef;"
+                                                                        onerror="this.src='{{ asset('assets/avatars/face-1.jpg') }}'">
                                                                 </div>
                                                                 <div>
                                                                     <strong
