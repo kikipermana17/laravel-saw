@@ -40,14 +40,14 @@ class PengajuanCuti extends Model
 
     public function scopeActive($query)
     {
-        return $query->where('status', 'Disetujui')
+        return $query->where('status', 'disetujui')
             ->where('tanggal_mulai', '<=', now()->format('Y-m-d'))
             ->where('tanggal_selesai', '>=', now()->format('Y-m-d'));
     }
 
     public function isActive()
     {
-        return $this->status === 'Disetujui' && 
+        return $this->status === 'disetujui' &&
             now()->between(
                 Carbon::parse($this->tanggal_mulai),
                 Carbon::parse($this->tanggal_selesai)

@@ -8,7 +8,7 @@
             <a class="navbar-brand mx-auto mt-2 flex-fill text-center" href="./index.html">
                 <!-- Logo baru -->
                 <img src="{{ asset('assets/images/logo.png') }}" alt="STMIK Mardira Indonesia" class="navbar-brand-img brand-sm" style="max-height: 40px;">
-                <span class="ml-2 font-weight-bold sidebar-logo-text">STMIK Mardira</span>
+                <span class="ml-2 font-weight-bold sidebar-logo-text">STMIK-MI</span>
             </a>
         </div>
         @auth

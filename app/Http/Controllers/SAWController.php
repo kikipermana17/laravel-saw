@@ -73,11 +73,15 @@ class SAWController extends Controller
                 ->whereBetween('tanggal', [$awal->toDateString(), $akhir->toDateString()])
                 ->get();
 
-            $hadir = (int) $absensi->count();
+            // Hanya record yang benar-benar hadir (hadir / terlambat)
+            // tambahkan izin/sakit jika tidak ingin tidak dianggap absen ['hadir', 'terlambat', 'izin', 'sakit']
+            $absensiHadir = $absensi->whereIn('status', ['hadir', 'terlambat']);
 
-            // Kedisiplinan: waktu_masuk <= batas+toleransi
+            $hadir = (int) $absensiHadir->count();
+
+            // Kedisiplinan: waktu_masuk <= batas + toleransi, dihitung dari yang hadir saja
             $tepatCount = 0;
-            foreach ($absensi as $row) {
+            foreach ($absensiHadir as $row) {
                 if (!$row->waktu_masuk) continue;
 
                 $tgl = $this->dateString($row->tanggal);       // "Y-m-d"
@@ -86,13 +90,17 @@ class SAWController extends Controller
 
                 $actual = Carbon::createFromFormat('Y-m-d H:i:s', "{$tgl} {$jam}", config('app.timezone'));
                 $cutoff = $batasPlusToleransi($tgl);
+
                 if ($actual->lte($cutoff)) {
                     $tepatCount++;
                 }
             }
 
+            // - kehadiranPersen = (hari hadir / hari kerja) * 100
+            // - kedisiplinanPersen = (hadir tepat waktu / hari hadir) * 100
             $kehadiranPersen    = $hariKerja > 0 ? ($hadir / $hariKerja) * 100.0 : 0.0;
             $kedisiplinanPersen = $hadir > 0 ? ($tepatCount / max(1, $hadir)) * 100.0 : 0.0;
+
             $cutiHari = $this->hitungCutiHari($kar->id, $awal, $akhir);
 
             // Mapping kriteria berdasarkan NAMA
@@ -205,10 +213,11 @@ class SAWController extends Controller
     private function hitungCutiHari(int $userId, Carbon $awal, Carbon $akhir): int
     {
         $rows = PengajuanCuti::where('user_id', $userId)
-            ->where('status', 'Disetujui')
+            ->where('status', 'disetujui')
             ->where(function ($q) use ($awal, $akhir) {
                 $a = $awal->toDateString();
                 $b = $akhir->toDateString();
+
                 $q->whereBetween('tanggal_mulai', [$a, $b])
                 ->orWhereBetween('tanggal_selesai', [$a, $b])
                 ->orWhere(function ($qq) use ($a, $b) {
@@ -229,6 +238,7 @@ class SAWController extends Controller
             if ($selesai->gt($akhir)) $selesai = $akhir->copy();
 
             if ($selesai->lt($mulai)) continue;
+
             $total += $mulai->diffInDays($selesai) + 1; // inklusif
         }
         return $total;
