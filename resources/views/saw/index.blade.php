@@ -123,7 +123,7 @@
                                                     <th width="25%" class="align-middle">Karyawan</th>
                                                     @foreach ($kriterias as $k)
                                                         <th class="text-center align-middle" style="min-width: 120px;">
-                                                            <div class="font-weight-bold">{{ $k->kode ?? 'K' . $k->id }}
+                                                            <div class="font-weight-bold">{{ $k->kode ?? 'C' . $k->id }}
                                                             </div>
                                                             <small class="text-light">{{ $k->nama }}</small>
                                                         </th>
@@ -197,7 +197,7 @@
                                                 <tr>
                                                     @foreach ($kriterias as $k)
                                                         <th class="text-center align-middle">
-                                                            <div class="font-weight-bold">{{ $k->kode ?? 'K' . $k->id }}
+                                                            <div class="font-weight-bold">{{ $k->kode ?? 'C' . $k->id }}
                                                             </div>
                                                             <div>
                                                                 <small class="text-muted">{{ $k->nama }}</small>
@@ -329,7 +329,7 @@
                                                     <th width="25%" class="align-middle">Karyawan</th>
                                                     @foreach ($kriterias as $k)
                                                         <th class="text-center align-middle" style="min-width: 120px;">
-                                                            <div class="font-weight-bold">{{ $k->kode ?? 'K' . $k->id }}
+                                                            <div class="font-weight-bold">{{ $k->kode ?? 'C' . $k->id }}
                                                             </div>
                                                             <div>
                                                                 <span
@@ -404,7 +404,7 @@
                                                 @foreach ($kriterias as $k)
                                                     <tr>
                                                         <td class="font-weight-bold text-primary">
-                                                            {{ $k->kode ?? 'K' . $k->id }}</td>
+                                                            {{ $k->kode ?? 'C' . $k->id }}</td>
                                                         <td>{{ $k->nama }}</td>
                                                         <td class="text-center">
                                                             <span
