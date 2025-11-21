@@ -185,7 +185,7 @@
                                 <table class="table table-bordered table-hover" id="summaryTable">
                                     <thead class="thead-light">
                                         <tr>
-                                            <th width="5%">#</th>
+                                            <th width="5%">No</th>
                                             <th>Karyawan</th>
                                             <th width="10%">Hadir</th>
                                             <th width="10%">Terlambat</th>
@@ -233,7 +233,7 @@
                                 <table class="table table-hover table-striped" id="absensiTable">
                                     <thead class="thead-light">
                                         <tr>
-                                            <th width="5%">#</th>
+                                            <th width="5%">No</th>
                                             @if (auth()->user()->isAdmin() || auth()->user()->isManager())
                                                 <th width="25%">Karyawan</th>
                                             @endif
