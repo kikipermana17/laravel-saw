@@ -81,9 +81,15 @@
                         <div id="recognition-result" class="alert d-none mb-3"></div>
 
                         <!-- Location Info -->
-                        <div id="location-info" class="alert alert-info mb-3">
+                        <div id="location-info" class="alert alert-info mb-2">
                             <i class="fe fe-map-pin fe-16 mr-2"></i>
                             <span id="location-text">Mendeteksi lokasi...</span>
+                        </div>
+
+                        <div class="mb-3">
+                            <button type="button" id="refresh-location-btn" class="btn btn-outline-info btn-sm">
+                                <i class="fe fe-refresh-ccw fe-16 mr-1"></i> Refresh Lokasi
+                            </button>
                         </div>
 
                         <!-- Absensi Form -->
@@ -179,6 +185,7 @@
     const latitudeInput = document.getElementById('latitude');
     const longitudeInput = document.getElementById('longitude');
     const akurasiInput = document.getElementById('akurasi');
+    const refreshLocationBtn = document.getElementById('refresh-location-btn');
 
     // Initialize webcam
     async function initWebcam() {
@@ -312,6 +319,13 @@
     document.addEventListener('DOMContentLoaded', () => {
         initWebcam();
         getLocation();
+
+        if (refreshLocationBtn) {
+            refreshLocationBtn.addEventListener('click', () => {
+                locationText.innerHTML = 'Mengambil ulang lokasi...';
+                getLocation();
+            });
+        }
     });
 </script>
 @endpush
