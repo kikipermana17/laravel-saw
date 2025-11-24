@@ -129,7 +129,7 @@ class AbsensiController extends Controller
             ->whereDate('tanggal', today())
             ->first();
 
-        // Ambil lokasi aktif (id, nama, lat, lng, radius) untuk dipakai front-end
+        // Ambil lokasi aktif (id, nama, lat, lng, radius)
         $lokasiAktif = LokasiAbsen::where('aktif', true)
             ->get(['id', 'nama', 'latitude', 'longitude', 'radius_meter']);
 
@@ -160,7 +160,7 @@ class AbsensiController extends Controller
 
         $user = auth()->user();
 
-        // Check cuti aktif
+        // Cek cuti aktif
         $cutiAktif = $this->checkActiveCuti($user->id);
         if ($cutiAktif) {
             return back()->withErrors([
@@ -187,7 +187,6 @@ class AbsensiController extends Controller
         file_put_contents($fullPath, base64_decode($base64image));
 
         // Kenali wajah
-        // $hasilPengenalan = $this->luxandService->kenaliWajah($fullPath);
         $hasilPengenalan = app('App\Services\LuxandApiService')->kenaliWajah($fullPath);
 
         if (!$hasilPengenalan || !is_array($hasilPengenalan) || empty($hasilPengenalan)) {
@@ -255,7 +254,7 @@ class AbsensiController extends Controller
 
             // Cek keterlambatan (batas jam 08:00)
             $batasWaktu = Carbon::createFromTime(8, 0, 0); // 08:00:00
-            $waktuMasuk = Carbon::now(); // Current time
+            $waktuMasuk = Carbon::now();
 
             $status = $waktuMasuk->gt($batasWaktu) ? 'terlambat' : 'hadir';
 
@@ -457,7 +456,10 @@ class AbsensiController extends Controller
             ->orderBy('tanggal', 'asc')
             ->get();
 
-        return Excel::download(new AbsensiExport($absensiAll, $bulan, $tahun), "Laporan_Absensi_{$bulan}_{$tahun}.xlsx");
+        return Excel::download(
+            new AbsensiExport($absensiAll, $bulan, $tahun),
+            "Laporan_Absensi_{$bulan}_{$tahun}.xlsx"
+        );
     }
 
     public function exportPdf(Request $request)
