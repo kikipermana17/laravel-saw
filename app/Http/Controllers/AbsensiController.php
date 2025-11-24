@@ -483,6 +483,12 @@ class AbsensiController extends Controller
             'tahun' => $tahun,
         ])->setPaper('a4', 'landscape');
 
+        // return view('absensi.exports.pdf', [
+        //     'absensiAll' => $absensiAll,
+        //     'bulan'      => $bulan,
+        //     'tahun'      => $tahun,
+        // ]);
+
         return $pdf->stream("Laporan_Absensi_{$bulan}_{$tahun}.pdf");
     }
 }
