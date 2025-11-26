@@ -26,7 +26,7 @@ class SAWController extends Controller
         $awal   = Carbon::create($tahun, $bulan, 1)->startOfDay();
         $akhir  = Carbon::create($tahun, $bulan, 1)->endOfMonth()->endOfDay();
 
-        // Hari kerja (exclude Sabtu/Minggu)
+        // Hari kerja (tanpa Sabtu/Minggu)
         $hariKerja = $this->hitungHariKerja($awal, $akhir);
 
         // Ambil kriteria
@@ -56,7 +56,7 @@ class SAWController extends Controller
         // Kandidat staf
         $karyawans = User::where('role', 'staf')->orderBy('name')->get();
 
-        // Ambang keterlambatan dari ENV
+        // keterlambatan dari ENV
         $batasMasuk = env('ATTENDANCE_BATAS_MASUK', '08:00:00'); // jam mulai
         $toleransi  = (int) env('ATTENDANCE_TOLERANSI_MENIT', 10);
 
@@ -66,7 +66,7 @@ class SAWController extends Controller
         };
 
         // NILAI MENTAH (raw)
-        $raw = []; // [user_id][kriteria_id] = float
+        $raw = [];
         foreach ($karyawans as $kar) {
             // Absensi periode ini
             $absensi = Absensi::where('user_id', $kar->id)
@@ -74,7 +74,6 @@ class SAWController extends Controller
                 ->get();
 
             // Hanya record yang benar-benar hadir (hadir / terlambat)
-            // tambahkan izin/sakit jika tidak ingin tidak dianggap absen ['hadir', 'terlambat', 'izin', 'sakit']
             $absensiHadir = $absensi->whereIn('status', ['hadir', 'terlambat']);
 
             $hadir = (int) $absensiHadir->count();
@@ -84,8 +83,8 @@ class SAWController extends Controller
             foreach ($absensiHadir as $row) {
                 if (!$row->waktu_masuk) continue;
 
-                $tgl = $this->dateString($row->tanggal);       // "Y-m-d"
-                $jam = $this->timeString($row->waktu_masuk);   // "H:i:s" atau null
+                $tgl = $this->dateString($row->tanggal);
+                $jam = $this->timeString($row->waktu_masuk);
                 if (!$jam) continue;
 
                 $actual = Carbon::createFromFormat('Y-m-d H:i:s', "{$tgl} {$jam}", config('app.timezone'));
@@ -103,7 +102,7 @@ class SAWController extends Controller
 
             $cutiHari = $this->hitungCutiHari($kar->id, $awal, $akhir);
 
-            // Mapping kriteria berdasarkan NAMA
+            // Mapping kriteria berdasarkan nama
             foreach ($kriterias as $krit) {
                 $nama = strtolower($krit->nama);
                 $val  = 0.0;
@@ -135,7 +134,7 @@ class SAWController extends Controller
         }
 
         // Normalisasi SAW (benefit/cost)
-        $norm = []; // [user_id][kriteria_id] = float
+        $norm = [];
         foreach ($kriterias as $krit) {
             $kolom = [];
             foreach ($karyawans as $kar) {
@@ -160,7 +159,7 @@ class SAWController extends Controller
         }
 
         // Agregasi Skor
-        $skor = []; // [user_id] => float
+        $skor = [];
         foreach ($karyawans as $kar) {
             $s = 0.0;
             foreach ($kriterias as $krit) {
@@ -170,7 +169,7 @@ class SAWController extends Controller
         }
         arsort($skor); // descending
 
-        // Bentuk $ranking untuk view
+        // Bentuk $ranking
         $ranking = collect();
         foreach ($skor as $uid => $score) {
             $user = $karyawans->firstWhere('id', $uid) ?: User::find($uid);
